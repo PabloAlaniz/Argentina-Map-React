@@ -1,0 +1,30 @@
+export { default as AntártidaArgentina } from "./AntártidaArgentina";
+export { default as BuenosAires } from "./BuenosAires";
+export { default as Catamarca } from "./Catamarca";
+export { default as Chaco } from "./Chaco";
+export { default as Chubut } from "./Chubut";
+export { default as CiudadDeBuenosAires } from "./CiudadDeBuenosAires";
+export { default as Corrientes } from "./Corrientes";
+export { default as Córdoba } from "./Córdoba";
+export { default as EntreRíos } from "./EntreRíos";
+export { default as Formosa } from "./Formosa";
+export { default as IslasDelAtlánticoSur } from "./IslasDelAtlánticoSur";
+export { default as Jujuy } from "./Jujuy";
+export { default as LaPampa } from "./LaPampa";
+export { default as LaRioja } from "./LaRioja";
+export { default as Mendoza } from "./Mendoza";
+export { default as Misiones } from "./Misiones";
+export { default as Neuquén } from "./Neuquén";
+export { default as RíoNegro } from "./RíoNegro";
+export { default as Salta } from "./Salta";
+export { default as SanJuan } from "./SanJuan";
+export { default as SanLuis } from "./SanLuis";
+export { default as SantaCruz } from "./SantaCruz";
+export { default as SantaFe } from "./SantaFe";
+export { default as SantiagoDelEstero } from "./SantiagoDelEstero";
+export { default as TierraDelFuego } from "./TierraDelFuego";
+export { default as Tucumán } from "./Tucumán";
+export { default as MapaArgentinaBicontinental } from "./MapaArgentinaBicontinental";
+
+/** viewBox of the bicontinental map; use it for hand-composed `<svg>`s. */
+export const BICONTINENTAL_VIEWBOX = "0 0 1000 2572";

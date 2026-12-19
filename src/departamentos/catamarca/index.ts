@@ -1,0 +1,17 @@
+export { default as Ambato } from "./Ambato";
+export { default as Ancasti } from "./Ancasti";
+export { default as Andalgalá } from "./Andalgalá";
+export { default as AntofagastaDeLaSierra } from "./AntofagastaDeLaSierra";
+export { default as Belén } from "./Belén";
+export { default as Capayán } from "./Capayán";
+export { default as Capital } from "./Capital";
+export { default as ElAlto } from "./ElAlto";
+export { default as FrayMamertoEsquiú } from "./FrayMamertoEsquiú";
+export { default as LaPaz } from "./LaPaz";
+export { default as Paclín } from "./Paclín";
+export { default as Pomán } from "./Pomán";
+export { default as SantaMaría } from "./SantaMaría";
+export { default as SantaRosa } from "./SantaRosa";
+export { default as Tinogasta } from "./Tinogasta";
+export { default as ValleViejo } from "./ValleViejo";
+export { default as MapaCatamarca } from "./MapaCatamarca";

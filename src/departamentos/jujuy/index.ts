@@ -1,0 +1,17 @@
+export { default as Cochinoca } from "./Cochinoca";
+export { default as DrManuelBelgrano } from "./DrManuelBelgrano";
+export { default as ElCarmen } from "./ElCarmen";
+export { default as Humahuaca } from "./Humahuaca";
+export { default as Ledesma } from "./Ledesma";
+export { default as Palpalá } from "./Palpalá";
+export { default as Rinconada } from "./Rinconada";
+export { default as SanAntonio } from "./SanAntonio";
+export { default as SanPedro } from "./SanPedro";
+export { default as SantaBárbara } from "./SantaBárbara";
+export { default as SantaCatalina } from "./SantaCatalina";
+export { default as Susques } from "./Susques";
+export { default as Tilcara } from "./Tilcara";
+export { default as Tumbaya } from "./Tumbaya";
+export { default as ValleGrande } from "./ValleGrande";
+export { default as Yavi } from "./Yavi";
+export { default as MapaJujuy } from "./MapaJujuy";

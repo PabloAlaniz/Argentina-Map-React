@@ -1,0 +1,14 @@
+export { default as AdolfoAlsina } from "./AdolfoAlsina";
+export { default as Avellaneda } from "./Avellaneda";
+export { default as Bariloche } from "./Bariloche";
+export { default as Conesa } from "./Conesa";
+export { default as ElCuy } from "./ElCuy";
+export { default as GeneralRoca } from "./GeneralRoca";
+export { default as PichiMahuida } from "./PichiMahuida";
+export { default as Pilcaniyeu } from "./Pilcaniyeu";
+export { default as SanAntonio } from "./SanAntonio";
+export { default as Valcheta } from "./Valcheta";
+export { default as _25DeMayo } from "./_25DeMayo";
+export { default as _9DeJulio } from "./_9DeJulio";
+export { default as Ñorquinco } from "./Ñorquinco";
+export { default as MapaRíoNegro } from "./MapaRíoNegro";

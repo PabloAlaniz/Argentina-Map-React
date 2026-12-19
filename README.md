@@ -1,0 +1,479 @@
+# 🇦🇷 Mapa de Argentina para React
+
+`argentina-map-react`
+
+[![npm version](https://img.shields.io/npm/v/argentina-map-react.svg)](https://www.npmjs.com/package/argentina-map-react)
+[![license](https://img.shields.io/npm/l/argentina-map-react.svg)](./LICENSE)
+[![CI](https://github.com/PabloAlaniz/Argentina-Map-React/actions/workflows/ci.yml/badge.svg)](https://github.com/PabloAlaniz/Argentina-Map-React/actions/workflows/ci.yml)
+[![coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fpabloalaniz.github.io%2FArgentina-Map-React%2Fcoverage-badge.json)](https://github.com/PabloAlaniz/Argentina-Map-React/actions/workflows/ci.yml)
+
+**🌐 Read this in [English](./README.en.md).**
+
+Mapa interactivo de Argentina como componentes modulares de **React / TypeScript**.
+Cada provincia es su propio componente, que se puede estilar, clickear, hacer hover
+o animar de forma independiente — SVG puro, sin librerías de mapas pesadas, sin
+dependencias en runtime.
+
+**🔗 Demo en vivo:** https://pabloalaniz.github.io/Argentina-Map-React/
+
+## Instalación
+
+```bash
+npm install argentina-map-react
+# peer deps: react >= 16.8, react-dom >= 16.8
+```
+
+## Uso
+
+### Mapa completo
+
+```tsx
+import { MapaArgentina } from "argentina-map-react";
+
+<MapaArgentina style={{ color: "#2563eb" }} onClick={() => console.log("click")} />
+```
+
+`MapaArgentina` muestra las 24 jurisdicciones, con las **Islas Malvinas** como
+parte de Tierra del Fuego, Antártida e Islas del Atlántico Sur (para el territorio
+completo, ver [Mapa bicontinental](#mapa-bicontinental)). Acepta todas las props
+estándar de un `<svg>`. Las provincias se rellenan con `currentColor`, así que
+`color` (o `style={{ color }}`) tiñe todo el mapa.
+
+### Provincias individuales
+
+```tsx
+import { BuenosAires, Córdoba, Mendoza } from "argentina-map-react";
+
+<svg viewBox="0 0 1000 1000">
+  <BuenosAires fill="#3b82f6" onClick={() => alert("Buenos Aires!")} />
+  <Córdoba fill="#10b981" />
+  <Mendoza fill="#f59e0b" stroke="#1e40af" strokeWidth={2} />
+</svg>
+```
+
+Cada provincia es un `<path>` con `forwardRef` y acepta todas las props de `<path>`
+(`fill`, `stroke`, `className`, `onClick`, `onMouseEnter`, …).
+
+### Accesibilidad
+
+Los mapas generados (`<MapaArgentina>`, `<MapaCórdoba>`, …) son imágenes
+accesibles: `role="img"` + `aria-label` (sobreescribible vía props). Cada región
+expone su nombre e identificador INDEC como `data-name` / `data-id` — SVG
+válido, sin IDs duplicados al montar varios mapas.
+
+Al pasar `onClick`, la región se vuelve operable por teclado automáticamente:
+focusable (`tabIndex` 0), `role="button"`, `aria-label` con el nombre, y se
+activa con Enter / Espacio. Para un mapa interactivo compuesto a mano, usá
+`role="group"` en el `<svg>` contenedor (un `role="img"` no admite descendientes
+focusables):
+
+```tsx
+<svg viewBox="0 0 1000 1000" role="group" aria-label="Mapa interactivo">
+  <BuenosAires onClick={() => seleccionar("BuenosAires")} />
+</svg>
+```
+
+Podés desactivar la semántica de botón pasando `role` / `tabIndex` propios.
+
+### Choropleth
+
+```tsx
+import * as AR from "argentina-map-react";
+
+const { MapaArgentina, ProvinceBase, ...provinces } = AR;
+const data: Record<string, string> = { BuenosAires: "#1e40af", Córdoba: "#3b82f6" };
+
+<svg viewBox="0 0 1000 1000">
+  {Object.entries(provinces).map(([name, Province]) => (
+    <Province key={name} fill={data[name] ?? "#e2e8f0"} stroke="#fff" />
+  ))}
+</svg>
+```
+
+Mirá [`examples/`](./examples) para demos ejecutables (básico, choropleth, datos +
+tooltip, recuadro AMBA, barrios, bicontinental, zoom/pan, drill-down, …):
+`cd examples && npm install && npm run dev`.
+
+### Helpers interactivos: datos + tooltip + leyenda (opt-in)
+
+Para no escribir el boilerplate a mano, el subpath
+`argentina-map-react/interactive` trae helpers livianos (sin dependencias en
+runtime, tree-shakeable). Quedan **fuera** del bundle base: solo se incluyen si
+los importás.
+
+```tsx
+import * as AR from "argentina-map-react";
+import { useChoropleth, useTooltip, Tooltip, Legend } from "argentina-map-react/interactive";
+
+const { MapaArgentina, ProvinceBase, ...provinces } = AR;
+const data: Record<string, number> = { BuenosAires: 17.5, Córdoba: 3.8, /* … */ };
+
+function Mapa() {
+  // 1. escala valor → color (continua, o discreta con `steps`)
+  const scale = useChoropleth({ data, colors: ["#dbeafe", "#1e3a8a"], steps: 5 });
+  // 2. tooltip que sigue al cursor
+  const tip = useTooltip<{ name: string; value?: number }>();
+
+  return (
+    <>
+      <svg viewBox="0 0 1000 1000">
+        {Object.entries(provinces).map(([name, Province]) => (
+          <Province
+            key={name}
+            fill={scale(data[name])}              // color por dato (gris si falta)
+            {...tip.bind({ name, value: data[name] })}  // hover → tooltip
+          />
+        ))}
+      </svg>
+      <Legend scale={scale} title="Población (M)" />  {/* leyenda automática */}
+      <Tooltip state={tip.state}>
+        {({ name, value }) => <><strong>{name}</strong>: {value ?? "s/d"}</>}
+      </Tooltip>
+    </>
+  );
+}
+```
+
+- **`useChoropleth(options)`** → función `(valor) => color` con `domain`,
+  `bins` y `gradientCss` listos para la leyenda. Dominio auto desde `data`,
+  `colors` para la paleta, `steps` para cortar en buckets discretos.
+- **`useTooltip()` + `<Tooltip>`** → tooltip por portal que sigue al cursor;
+  `tip.bind(contenido)` cablea `onMouseEnter/Move/Leave` en un solo spread.
+- **`<Legend scale={scale} />`** → swatches (discreta) o barra de gradiente
+  (continua), elegido automáticamente.
+
+#### Zoom y pan
+
+`<MapContainer>` envuelve los `<path>` en un SVG que se puede arrastrar (pan),
+hacer zoom con la rueda (hacia el cursor) y resetear con doble click — SVG puro,
+sin dependencias:
+
+```tsx
+import { MapContainer } from "argentina-map-react/interactive";
+
+<MapContainer maxScale={12}>
+  {Object.entries(provinces).map(([name, Province]) => (
+    <Province key={name} fill={scale(data[name])} stroke="#fff" />
+  ))}
+</MapContainer>;
+```
+
+Para controles propios (botones +/−, tu propio `<svg>`) usá el hook headless
+**`useZoomPan()`**, que devuelve `{ transform, matrix, reset, zoomIn, zoomOut,
+ref, bind }`.
+
+#### Datos por jurisdicción (opt-in)
+
+`useProvinceData(name)` / `getProvinceData(name)` y el record `PROVINCE_DATA`
+traen datos básicos de las 24 jurisdicciones (capital, población del Censo 2022,
+código INDEC e ISO 3166-2), keyed por el mismo nombre de componente:
+
+```tsx
+import { getProvinceData, PROVINCE_DATA } from "argentina-map-react/interactive";
+
+getProvinceData("BuenosAires"); // { name, capital: "La Plata", iso: "AR-B", indec: "06", population }
+
+// choropleth directo por población, sin armar el dataset a mano:
+const porPoblacion = Object.fromEntries(
+  Object.entries(PROVINCE_DATA).map(([k, d]) => [k, d.population]),
+);
+const scale = useChoropleth({ data: porPoblacion });
+```
+
+#### Drill-down a departamentos (lazy)
+
+`<DrillDownMap>` maneja la navegación overview → detalle cargando los
+departamentos de cada provincia **bajo demanda**. Vos pasás los loaders (imports
+dinámicos), así tu bundler decide el code-splitting y el paquete sigue
+tree-shakeable:
+
+```tsx
+import { DrillDownMap, getProvinceData } from "argentina-map-react/interactive";
+
+const loaders = {
+  "buenos-aires": () =>
+    import("argentina-map-react/departamentos/buenos-aires").then((m) => ({
+      default: () => <m.MapaBuenosAires />,
+    })),
+  // …una entrada por provincia que quieras hacer drillable
+};
+
+<DrillDownMap loaders={loaders} fallback={<p>Cargando…</p>}>
+  {(drill) =>
+    Object.entries(provinces).map(([name, Province]) => (
+      <Province key={name} onClick={() => drill(getProvinceData(name)!.slug)} />
+    ))
+  }
+</DrillDownMap>;
+```
+
+`useDrillDown()` es el primitivo headless (`{ current, isDrilled, drill, back }`)
+si querés armar tu propia UX.
+
+#### Referencia — `argentina-map-react/interactive`
+
+Todo el subpath es **cero-dependencias** y opt-in (tree-shakeable): si no lo
+importás, no pesa en el bundle base.
+
+| Export | Tipo | Qué hace |
+|---|---|---|
+| `useChoropleth(opts)` | hook | Escala memoizada `valor → color`; expone `domain`, `bins`, `gradientCss`. |
+| `createChoropleth(opts)` | función pura | Igual sin React (SSR / tests). `DEFAULT_PALETTE` es la paleta por defecto. |
+| `<Legend scale title variant />` | componente | Swatches (discreta) o barra de gradiente (continua), automático. |
+| `useTooltip<T>()` | hook | `{ state, bind(content), show, move, hide }` — sigue al cursor. |
+| `<Tooltip state>` | componente | Tooltip por portal; acepta nodo o render-prop. |
+| `<MapContainer viewBox minScale maxScale>` | componente | SVG con pan (drag), zoom a la rueda y reset (doble click). |
+| `useZoomPan(opts)` | hook | Headless: `{ transform, matrix, reset, zoomIn, zoomOut, ref, bind }`. |
+| `<DrillDownMap loaders fallback transitionMs>` | componente | Overview → detalle con departamentos lazy (`React.lazy` + `Suspense`); fade opcional. |
+| `useDrillDown<T>()` | hook | Navegación: `{ current, isDrilled, drill, back }`. |
+| `PROVINCE_DATA`, `getProvinceData(name)`, `useProvinceData(name)` | datos | Capital, población (Censo 2022), INDEC, ISO 3166-2 y slug de las 24. |
+| `<Recuadro region>` | componente | Recuadro que amplía el AMBA / CABA (o una ventana propia) dentro del mapa. `RECUADROS` trae las ventanas y `MAP_SIZE` el tamaño del mapa. |
+| `fillTransition(ms)`, `FILL_TRANSITION` | estilo | `transition` de `fill` para que el choropleth cambie con cross-fade. |
+| `usePrefersReducedMotion()` | hook | `true` si el SO pide menos animaciones (las del paquete ya lo respetan). |
+| `parseHex`, `toHex`, `mix`, `samplePalette` | utils de color | Helpers puros que usa el choropleth. |
+| `transformToMatrix`, `zoomAround`, `panBy`, `clampScale`, `IDENTITY_TRANSFORM` | utils de zoom | Math pura del pan/zoom (testeable sin DOM). |
+
+### Departamentos y partidos (imports por subpath)
+
+Los límites de segundo nivel (528 departamentos / partidos / comunas) se publican
+bajo un **subpath por provincia**, así solo descargás el que usás:
+
+```tsx
+// 135 partidos de Buenos Aires + un wrapper <MapaBuenosAires> ya encuadrado
+import { MapaBuenosAires, LaPlata, Avellaneda } from "argentina-map-react/departamentos/buenos-aires";
+
+<MapaBuenosAires style={{ color: "#2563eb" }} />;   // zoom a la provincia
+```
+
+Cada departamento se identifica por su **código INDEC** (`id`) y acepta las mismas
+props de `<path>` que una provincia. Los subpaths siguen el slug de la provincia:
+`argentina-map-react/departamentos/{buenos-aires,cordoba,santa-fe,…}`.
+
+**Importá solo lo que necesitás.** El paquete es side-effect free, así que un
+bundler moderno tree-shakea el resto — importar un solo partido pesa ~0.8 KB, no
+toda la provincia:
+
+```tsx
+// tu bundle queda solo con Florencio Varela (~0.8 KB), no los otros 134
+import { FlorencioVarela } from "argentina-map-react/departamentos/buenos-aires";
+```
+
+Nota: `Mapa<Provincia>` referencia todos los departamentos de la provincia, así que
+importalo solo cuando quieras el set completo; para un subconjunto, componé los
+pocos componentes que necesités dentro de tu propio `<svg>`.
+
+Cargá los departamentos de una provincia de forma lazy para que queden fuera del
+bundle principal:
+
+```tsx
+const PBA = React.lazy(() =>
+  import("argentina-map-react/departamentos/buenos-aires").then((m) => ({
+    default: m.MapaBuenosAires,
+  })),
+);
+```
+
+### Barrios de la Ciudad de Buenos Aires
+
+Los **48 barrios porteños** (tercer nivel) viven en su propio subpath, con un
+mapa ya encuadrado y la comuna de cada uno:
+
+```tsx
+import {
+  MapaCiudadDeBuenosAiresBarrios, // los 48 juntos
+  Palermo, Núñez, VillaGeneralMitre, // …o de a uno
+  BARRIOS,                        // { Palermo: { id, name, comuna: 14 }, … }
+} from "argentina-map-react/barrios/ciudad-de-buenos-aires";
+
+<MapaCiudadDeBuenosAiresBarrios style={{ color: "#2563eb" }} />;
+```
+
+Cada barrio es un `<path>` como cualquier provincia (mismas props, mismo
+comportamiento de teclado) con un slug estable en `data-id` (`"palermo"`,
+`"villa-general-mitre"`). `BARRIOS` está keyed por nombre de componente, así que
+agrupar por comuna o armar un choropleth es directo:
+
+```tsx
+import * as B from "argentina-map-react/barrios/ciudad-de-buenos-aires";
+
+const { MapaCiudadDeBuenosAiresBarrios, BARRIOS, ...barrios } = B;
+
+<svg viewBox="615.418 330.208 4.67 5.146">
+  {Object.entries(barrios).map(([name, Barrio]) => (
+    <Barrio key={name} fill={colorDeComuna(BARRIOS[name as keyof typeof BARRIOS].comuna)} strokeWidth={0.012} />
+  ))}
+</svg>;
+```
+
+Los barrios usan la **misma proyección** que el resto del paquete: caen exactos
+sobre CABA en el mapa nacional y dentro de un `<Recuadro>`. Como la ciudad mide
+~5 unidades del mapa, al componerlos a mano pasá un `strokeWidth` chico (el
+default de 0.5 está pensado para el mapa nacional); los wrappers `Mapa…` ya lo
+ajustan solos. Fuente: Buenos Aires Data (GCBA).
+
+### Recuadros: AMBA y CABA ampliados
+
+A escala nacional CABA mide ~4 unidades de 1000 y el conurbano es ilegible —
+justo donde vive la mayor parte de la población. `<Recuadro>` amplía esa
+ventana en un recuadro sobre el mar, dentro del mismo `<svg>`:
+
+```tsx
+import { Recuadro } from "argentina-map-react/interactive";
+
+<svg viewBox="0 0 1000 1000">
+  {provincias}
+  <Recuadro region="caba">{provincias}</Recuadro>
+</svg>;
+```
+
+Los hijos son **los mismos componentes** que ya dibujás en el mapa: como todo
+comparte proyección, el recuadro solo cambia la ventana. Para el conurbano pasá
+partidos y comunas:
+
+```tsx
+<Recuadro region="amba">
+  {partidosDeBuenosAires}
+  {comunasDeCABA}
+</Recuadro>
+```
+
+| Prop | Default | Qué hace |
+|---|---|---|
+| `region` | — | `"amba"`, `"caba"` o una ventana propia `[x, y, ancho, alto]` en unidades del mapa. |
+| `x`, `y`, `width` | por región | Posición y ancho del recuadro; el alto sale de la proporción de la ventana. |
+| `label` | nombre de la región | Título sobre el marco; `false` lo oculta. |
+| `connector` | `true` | Marca la zona ampliada en el mapa y la une al recuadro. |
+| `background`, `frameColor` | `#ffffff`, `#64748b` | Fondo y color del marco / título. |
+
+Dentro del recuadro los bordes se dibujan en píxeles de pantalla
+(`vector-effect: non-scaling-stroke`), así no se engrosan con la ampliación.
+`RECUADROS` expone las ventanas (`viewBox`, `placement`) por si querés armar el
+tuyo.
+
+### Mapa bicontinental
+
+`MapaArgentina` muestra el sector continental americano **y las Islas Malvinas**
+(dentro de `TierraDelFuego`); las Georgias del Sur, las Sandwich del Sur y la
+Antártida Argentina quedan fuera de su encuadre. Para el **mapa bicontinental**
+—el territorio completo, con la Antártida Argentina y las Islas del Atlántico Sur
+(Malvinas, Georgias del Sur y Sandwich del Sur) en su real proporción respecto del
+sector continental, como en el mapa que la Ley 26.651 establece para la educación
+y los organismos públicos— usá el subpath `bicontinental`:
+
+```tsx
+import { MapaArgentinaBicontinental } from "argentina-map-react/bicontinental";
+
+<MapaArgentinaBicontinental style={{ color: "#2563eb" }} />;
+```
+
+Usa una proyección propia (Mercator transversa centrada en 60° O, que llega al
+polo con una escala casi uniforme a lo largo del territorio), así que trae su
+propio juego de componentes: las 24 jurisdicciones, con la provincia de Tierra
+del Fuego, Antártida e Islas del Atlántico Sur dividida en tres componentes para
+poder pintarlos aparte: `TierraDelFuego` (la Isla Grande y el resto del sector
+continental), `IslasDelAtlánticoSur` (Islas Malvinas, Georgias del Sur y Sandwich
+del Sur) y `AntártidaArgentina` (por ejemplo, en gris cuando el dato es solo de
+la Isla Grande):
+
+```tsx
+import * as BI from "argentina-map-react/bicontinental";
+
+const { MapaArgentinaBicontinental, BICONTINENTAL_VIEWBOX, ...regiones } = BI;
+
+<svg viewBox={BICONTINENTAL_VIEWBOX}>
+  {Object.entries(regiones).map(([name, Region]) => (
+    <Region key={name} fill={name === "AntártidaArgentina" ? "#e2e8f0" : color(name)} />
+  ))}
+</svg>;
+```
+
+No mezcles estos componentes con los del entry principal ni con `<Recuadro>`:
+son dos proyecciones distintas y no alinean entre sí.
+
+## Migración v1 → v2
+
+v2 corrige el markup generado; si usabas los atributos viejos como selectores,
+actualizá:
+
+| v1 | v2 |
+|---|---|
+| `path[id="BuenosAires"]` / `#BuenosAires` | `path[data-id="BuenosAires"]` |
+| `path[name="Buenos Aires"]` (atributo inválido en SVG) | `path[data-name="Buenos Aires"]` |
+| `g#features` | `g[data-id="features"]` |
+
+Además: los componentes generados ahora están memoizados (`React.memo`) — si
+pasás `style={{…}}` u handlers inline y necesitás que re-rendericen, mantené las
+referencias estables — y `<Tooltip>` posiciona con `left`/`top` manejados por el
+hook (usá `offset`, no `style.left`).
+
+## Qué incluye
+
+- **24 jurisdicciones** (23 provincias + CABA) — `BuenosAires`, `CiudadDeBuenosAires`,
+  `Córdoba`, `EntreRíos`, `Neuquén`, `RíoNegro`, `SantiagoDelEstero`, `Tucumán`, …
+- **528 departamentos / partidos / comunas** bajo `departamentos/<slug-provincia>`
+  (ej. Buenos Aires → 135 partidos, CABA → 15 comunas).
+- **48 barrios de CABA** bajo `barrios/ciudad-de-buenos-aires`, con su comuna.
+- Las **Islas Malvinas** en todos los mapas de Argentina y de Tierra del Fuego.
+- **Mapa bicontinental** bajo `bicontinental`: el territorio completo — las 24
+  jurisdicciones, con Tierra del Fuego separada en Isla Grande, Islas del
+  Atlántico Sur (Malvinas, Georgias del Sur y Sandwich del Sur) y Antártida
+  Argentina — a escala uniforme.
+- `ProvinceBase` (el wrapper `<path>` compartido) y el type `ProvinceProps`.
+- **`argentina-map-react/interactive`** (opt-in, sin dependencias): choropleth +
+  leyenda, tooltip, zoom/pan, drill-down lazy a departamentos, recuadros del
+  AMBA / CABA y datos por jurisdicción. Ver la [referencia](#referencia--argentina-map-reactinteractive).
+
+Cada nivel se proyecta con la misma proyección `d3-geo`, así que barrios y
+departamentos alinean pixel a pixel con las provincias y el mapa nacional. Las
+regiones chicas (CABA, el conurbano) se emiten con más decimales y más vértices
+que el resto, para que aguanten la ampliación de un recuadro.
+
+## Desarrollo
+
+Un solo toolchain — todo corre en Node, sin Python. La estructura del generador
+y las reglas de capas están en [`ARCHITECTURE.md`](./ARCHITECTURE.md).
+
+```bash
+npm install
+npm run data:fetch  # (opcional) re-descarga + simplifica data del IGN y GCBA en data/source/
+npm run generate    # regenera src/ desde data/source (scripts/generate.ts)
+npm test            # vitest
+npm run build       # bundlea ESM + CJS + types en dist/
+```
+
+Pipeline:
+
+- `data/source/provincias.topojson` y `departamentos.topojson` — límites
+  oficiales del IGN, simplificados con `mapshaper` (con más detalle en el AMBA)
+  y encuadrados en el sector continental americano con las Islas Malvinas
+  (sin Georgias del Sur, Sandwich del Sur ni Antártida, que van en el
+  bicontinental) (committeados, chicos). `data:fetch` no escribe datos que
+  hayan perdido las Malvinas.
+- `data/source/bicontinental.topojson` — el territorio completo, con Tierra del
+  Fuego separada en Isla Grande, Islas del Atlántico Sur (Malvinas, Georgias del
+  Sur y Sandwich del Sur) y Antártida Argentina.
+- `data/source/barrios.topojson` — los 48 barrios de CABA (Buenos Aires Data).
+- `scripts/generate.ts` lee el TopoJSON, proyecta cada jurisdicción con una única
+  proyección `d3-geo` compartida (para que provincias y mapa completo alineen), y
+  emite `src/provincias/`, `src/departamentos/`, `src/barrios/`,
+  `src/bicontinental/`, `src/recuadros.ts`, `src/ProvinceBase.tsx` y
+  `src/MapaArgentina.tsx`.
+- `scripts/fetch-data.mjs` (`npm run data:fetch`) refresca la fuente simplificada
+  desde el WFS del IGN y el portal de datos del GCBA; las descargas crudas se cachean en `.cache/` (gitignored).
+- `tsup` bundlea `src/index.ts` en el `dist/` publicado.
+
+El CI regenera los componentes y falla si `src/` se desvía de `data/source`, así que
+el código generado siempre coincide con la data de límites.
+
+## Atribución
+
+Los límites provienen del **Instituto Geográfico Nacional (IGN)** de la Argentina
+([Capas SIG](https://www.ign.gob.ar/NuestrasActividades/InformacionGeoespacial/CapasSIG)),
+simplificados y proyectados a SVG. Los barrios de la Ciudad de Buenos Aires
+provienen de [Buenos Aires Data](https://data.buenosaires.gob.ar)
+(Gobierno de la Ciudad de Buenos Aires). Los códigos y nombres INDEC siguen la
+nomenclatura oficial de [Georef](https://datos.gob.ar/georef). Ver [`NOTICE`](./NOTICE).
+
+## Licencia
+
+[MIT](./LICENSE) © Pablo Alaniz / Cultura Interactiva

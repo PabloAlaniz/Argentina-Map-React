@@ -1,0 +1,17 @@
+export { default as Aluminé } from "./Aluminé";
+export { default as Añelo } from "./Añelo";
+export { default as CatánLil } from "./CatánLil";
+export { default as ChosMalal } from "./ChosMalal";
+export { default as CollónCurá } from "./CollónCurá";
+export { default as Confluencia } from "./Confluencia";
+export { default as Huiliches } from "./Huiliches";
+export { default as Loncopué } from "./Loncopué";
+export { default as LosLagos } from "./LosLagos";
+export { default as Lácar } from "./Lácar";
+export { default as Minas } from "./Minas";
+export { default as Pehuenches } from "./Pehuenches";
+export { default as Picunches } from "./Picunches";
+export { default as PicúnLeufú } from "./PicúnLeufú";
+export { default as Zapala } from "./Zapala";
+export { default as Ñorquín } from "./Ñorquín";
+export { default as MapaNeuquén } from "./MapaNeuquén";

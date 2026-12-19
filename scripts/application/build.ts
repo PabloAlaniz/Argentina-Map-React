@@ -1,0 +1,236 @@
+/**
+ * Transformation: projected boundaries → component models. Pure given the
+ * FeatureCollections; the d3-geo projection is deterministic math.
+ *
+ * Every level shares one projection fitted to the provinces, so the national
+ * map, provinces and departments all align pixel-for-pixel.
+ */
+import {
+  adaptivePathFor,
+  boundsFor,
+  buildProjection,
+  buildTransverseProjection,
+} from "../geometry/projection";
+import { componentName, departmentCode, provinceOf } from "../domain/identifiers";
+import type { GeoProjection } from "d3-geo";
+import type { Feature } from "geojson";
+import type { Boundaries, NeighborhoodBoundaries } from "../io/boundary-source";
+import type {
+  BicontinentalMap,
+  CountryConfig,
+  DepartmentComponent,
+  InsetRegion,
+  JurisdictionNeighborhoods,
+  NeighborhoodComponent,
+  ProvinceComponent,
+  ProvinceDepartments,
+} from "../domain/model";
+
+/** Default border width of a region, in map units (see ProvinceBase). */
+const BASE_STROKE = 0.5;
+
+/**
+ * viewBox fitted to projected bounds with a 2% margin, plus a border width in
+ * proportion: a province a few units wide would drown under 0.5-unit borders.
+ */
+function fitView(bounds: [[number, number], [number, number]]): {
+  viewBox: string;
+  strokeWidth: number;
+} {
+  const [[x0, y0], [x1, y1]] = bounds;
+  const size = Math.max(x1 - x0, y1 - y0);
+  const pad = size * 0.02;
+  // Small maps need more decimals or the frame itself gets coarse.
+  const k = size >= 12 ? 10 : 1000;
+  const r = (n: number) => Math.round(n * k) / k;
+  return {
+    viewBox: `${r(x0 - pad)} ${r(y0 - pad)} ${r(x1 - x0 + pad * 2)} ${r(y1 - y0 + pad * 2)}`,
+    strokeWidth: Math.min(BASE_STROKE, Math.round((size / 400) * 1000) / 1000),
+  };
+}
+
+/**
+ * Regions that show up inside an inset get magnified many times over, so even
+ * the big ones (Buenos Aires province around CABA) need a second decimal or a
+ * visible gap opens along the shared border.
+ */
+function insetDigits(config: CountryConfig, projection: GeoProjection) {
+  const windows = Object.values(config.insets ?? {}).map(({ bbox }) => {
+    const [x0, y0] = projection([bbox[0], bbox[3]])!;
+    const [x1, y1] = projection([bbox[2], bbox[1]])!;
+    return [x0, y0, x1, y1] as const;
+  });
+  return (f: Feature): number => {
+    const [[a0, b0], [a1, b1]] = boundsFor(projection, f);
+    return windows.some(([x0, y0, x1, y1]) => a0 < x1 && a1 > x0 && b0 < y1 && b1 > y0) ? 2 : 1;
+  };
+}
+
+const byComp = (a: { comp: string }, b: { comp: string }): number =>
+  a.comp < b.comp ? -1 : a.comp > b.comp ? 1 : 0;
+
+/** Project the provinces into a sorted, stable list of components to emit. */
+export function buildProvinces(provinces: Boundaries, config: CountryConfig): ProvinceComponent[] {
+  const projection = buildProjection(provinces, config.viewSize);
+  const minDigits = insetDigits(config, projection);
+
+  const out: ProvinceComponent[] = [];
+  for (const f of provinces.features) {
+    const meta = config.jurisdictions[f.properties.in1];
+    if (!meta) {
+      console.warn("⚠️  Sin mapeo para", f.properties.in1, f.properties.nam);
+      continue;
+    }
+    const d = adaptivePathFor(projection, f, minDigits(f));
+    if (!d) {
+      console.warn("⚠️  Geometría vacía para", meta.comp);
+      continue;
+    }
+    out.push({ comp: meta.comp.normalize("NFC"), name: meta.name.normalize("NFC"), d });
+  }
+  return out.sort(byComp);
+}
+
+/**
+ * Group departments by province, projected with the SAME projection as the
+ * provinces, each province carrying a viewBox fitted to its own bounds.
+ */
+export function buildDepartments(
+  provinces: Boundaries,
+  departments: Boundaries,
+  config: CountryConfig,
+): ProvinceDepartments[] {
+  const projection = buildProjection(provinces, config.viewSize);
+  const minDigits = insetDigits(config, projection);
+
+  // Province bounds → per-province viewBox + border width.
+  const viewByCode = new Map<string, ReturnType<typeof fitView>>();
+  for (const f of provinces.features) {
+    viewByCode.set(f.properties.in1, fitView(boundsFor(projection, f)));
+  }
+
+  const byCode = new Map<string, DepartmentComponent[]>();
+  for (const f of departments.features) {
+    // Branded codes make the province ↔ department slice type-safe (see identifiers.ts).
+    const prov = provinceOf(departmentCode(f.properties.in1));
+    if (!config.jurisdictions[prov]) continue;
+    const d = adaptivePathFor(projection, f, minDigits(f));
+    if (!d) continue;
+    const list = byCode.get(prov) ?? [];
+    list.push({
+      comp: componentName(f.properties.nam),
+      name: f.properties.nam.normalize("NFC"),
+      id: f.properties.in1,
+      d,
+    });
+    byCode.set(prov, list);
+  }
+
+  const result: ProvinceDepartments[] = [];
+  for (const [code, meta] of Object.entries(config.jurisdictions)) {
+    const deps = byCode.get(code);
+    if (!deps || deps.length === 0) continue;
+    result.push({
+      slug: meta.slug,
+      province: meta.comp.normalize("NFC"),
+      name: meta.name.normalize("NFC"),
+      viewBox: viewByCode.get(code)?.viewBox ?? `0 0 ${config.viewSize} ${config.viewSize}`,
+      strokeWidth: viewByCode.get(code)?.strokeWidth ?? BASE_STROKE,
+      departments: deps.sort(byComp),
+    });
+  }
+  return result.sort((a, b) => (a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0));
+}
+
+/**
+ * Third level (barrios), projected with the SAME national projection so they
+ * sit exactly over their jurisdiction on any map or inset.
+ */
+export function buildNeighborhoods(
+  provinces: Boundaries,
+  neighborhoods: NeighborhoodBoundaries,
+  config: CountryConfig,
+): JurisdictionNeighborhoods | null {
+  const cfg = config.neighborhoods;
+  if (!cfg) return null;
+  const meta = config.jurisdictions[cfg.jurisdiction];
+  if (!meta) return null;
+  const projection = buildProjection(provinces, config.viewSize);
+
+  const items: NeighborhoodComponent[] = [];
+  for (const f of neighborhoods.features) {
+    const d = adaptivePathFor(projection, f);
+    if (!d) continue;
+    const name = (cfg.names[f.properties.nam] ?? f.properties.nam).normalize("NFC");
+    items.push({
+      comp: componentName(name),
+      name,
+      id: slugify(name),
+      parent: f.properties.comuna,
+      d,
+    });
+  }
+  if (items.length === 0) return null;
+
+  return {
+    slug: meta.slug,
+    province: meta.comp.normalize("NFC"),
+    ...fitView(boundsFor(projection, neighborhoods)),
+    neighborhoods: items.sort(byComp),
+  };
+}
+
+/** `"Villa General Mitre"` → `"villa-general-mitre"` (accents folded). */
+function slugify(name: string): string {
+  return name
+    .normalize("NFD")
+    .replace(/\p{M}+/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+/** Project each configured inset window into national-map units. */
+export function buildInsets(provinces: Boundaries, config: CountryConfig): InsetRegion[] {
+  const projection = buildProjection(provinces, config.viewSize);
+  const r = (n: number) => Math.round(n * 100) / 100;
+  return Object.entries(config.insets ?? {})
+    .map(([key, { label, bbox, placement }]): InsetRegion => {
+      // Mercator keeps a lon/lat box rectangular: two corners are enough.
+      const [x0, y0] = projection([bbox[0], bbox[3]])!;
+      const [x1, y1] = projection([bbox[2], bbox[1]])!;
+      return { key, label, viewBox: [r(x0), r(y0), r(x1 - x0), r(y1 - y0)], placement };
+    })
+    .sort((a, b) => (a.key < b.key ? -1 : 1));
+}
+
+/**
+ * The bicontinental map: every territory in one transverse Mercator at a
+ * uniform scale, so Antártida keeps its true proportion to the mainland.
+ */
+export function buildBicontinental(
+  boundaries: Boundaries,
+  config: CountryConfig,
+): BicontinentalMap | null {
+  const cfg = config.bicontinental;
+  if (!cfg) return null;
+  const { projection, height } = buildTransverseProjection(
+    boundaries,
+    cfg.viewWidth,
+    cfg.centralMeridian,
+  );
+
+  const components: ProvinceComponent[] = [];
+  for (const f of boundaries.features) {
+    const meta = config.jurisdictions[f.properties.in1] ?? cfg.extra[f.properties.in1];
+    if (!meta) {
+      console.warn("⚠️  Sin mapeo bicontinental para", f.properties.in1, f.properties.nam);
+      continue;
+    }
+    const d = adaptivePathFor(projection, f);
+    if (!d) continue;
+    components.push({ comp: meta.comp.normalize("NFC"), name: meta.name.normalize("NFC"), d });
+  }
+  if (components.length === 0) return null;
+  return { viewBox: `0 0 ${cfg.viewWidth} ${height}`, components: components.sort(byComp) };
+}

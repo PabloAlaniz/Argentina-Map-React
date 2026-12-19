@@ -1,0 +1,16 @@
+export { default as Comuna1 } from "./Comuna1";
+export { default as Comuna10 } from "./Comuna10";
+export { default as Comuna11 } from "./Comuna11";
+export { default as Comuna12 } from "./Comuna12";
+export { default as Comuna13 } from "./Comuna13";
+export { default as Comuna14 } from "./Comuna14";
+export { default as Comuna15 } from "./Comuna15";
+export { default as Comuna2 } from "./Comuna2";
+export { default as Comuna3 } from "./Comuna3";
+export { default as Comuna4 } from "./Comuna4";
+export { default as Comuna5 } from "./Comuna5";
+export { default as Comuna6 } from "./Comuna6";
+export { default as Comuna7 } from "./Comuna7";
+export { default as Comuna8 } from "./Comuna8";
+export { default as Comuna9 } from "./Comuna9";
+export { default as MapaCiudadDeBuenosAires } from "./MapaCiudadDeBuenosAires";

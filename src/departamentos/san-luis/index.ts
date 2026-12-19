@@ -1,0 +1,10 @@
+export { default as Ayacucho } from "./Ayacucho";
+export { default as Belgrano } from "./Belgrano";
+export { default as Chacabuco } from "./Chacabuco";
+export { default as CoronelPringles } from "./CoronelPringles";
+export { default as GeneralPedernera } from "./GeneralPedernera";
+export { default as GobernadorDupuy } from "./GobernadorDupuy";
+export { default as JuanMartínDePueyrredón } from "./JuanMartínDePueyrredón";
+export { default as Junín } from "./Junín";
+export { default as LibertadorGeneralSanMartín } from "./LibertadorGeneralSanMartín";
+export { default as MapaSanLuis } from "./MapaSanLuis";

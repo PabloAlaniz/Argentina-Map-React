@@ -1,0 +1,28 @@
+argentina-map-react
+Copyright (c) 2026 Pablo Alaniz / Cultura Interactiva
+
+This product includes geographic boundary data published by the Instituto
+Geográfico Nacional (IGN) of Argentina.
+
+    Boundary data: Instituto Geográfico Nacional de la República Argentina (IGN)
+    https://www.ign.gob.ar
+    Capas SIG — https://www.ign.gob.ar/NuestrasActividades/InformacionGeoespacial/CapasSIG
+
+It also includes the boundaries of the barrios of the Ciudad Autónoma de Buenos
+Aires, published as open data by the Gobierno de la Ciudad de Buenos Aires.
+
+    Barrios: Buenos Aires Data — Gobierno de la Ciudad de Buenos Aires (GCBA)
+    https://data.buenosaires.gob.ar
+
+The polygons are simplified (see scripts/fetch-data.mjs) and projected to SVG
+with d3-geo. The national and department maps are framed on the American
+continental sector and always include the Islas Malvinas; the bicontinental map
+shows the whole territory, including Antártida Argentina and the Islas del
+Atlántico Sur (Malvinas, Georgias del Sur and Sandwich del Sur). The simplified source
+lives in data/source/ and is not included in the published npm package.
+
+INDEC jurisdiction codes and canonical names are aligned with the official
+nomenclature exposed through the Georef service (https://datos.gob.ar/georef).
+
+The React component code that wraps this geometry is licensed under the MIT
+License (see LICENSE).

@@ -1,0 +1,66 @@
+name: Publish to npm
+
+# Publishes the version in package.json. Runs on a `v*` tag pushed by hand, or
+# on demand (Actions → Publish to npm → Run workflow) — which is also how
+# release-please starts it after a release PR is merged.
+#
+# Authentication is npm trusted publishing (OIDC): no token is stored. The
+# package's trusted publisher on npmjs.com must name this file.
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions: {}
+
+# Never run two publishes at once; never cancel one half-way.
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
+
+jobs:
+  # The full CI suite (lint, types, tests on Node 22/24/26, package checks,
+  # audit) gates every publish, whatever started it.
+  checks:
+    uses: ./.github/workflows/checks.yml
+    permissions:
+      contents: read
+
+  publish:
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # tag the release when it has no tag yet
+      id-token: write # OIDC for trusted publishing + provenance
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24" # trusted publishing needs npm >= 11.5.1
+          registry-url: "https://registry.npmjs.org"
+      - run: npm ci
+      - run: npm run build
+      # Publish the exact tarball that passed the smoke test (publishing a
+      # tarball runs no lifecycle scripts, so nothing is rebuilt in between).
+      - name: Pack and smoke-test
+        id: pack
+        run: |
+          npm pack --pack-destination "$RUNNER_TEMP"
+          tgz=$(ls "$RUNNER_TEMP"/argentina-map-react-*.tgz)
+          node scripts/smoke-test-package.mjs "$tgz"
+          echo "tgz=$tgz" >> "$GITHUB_OUTPUT"
+      - run: npm publish "$TGZ" --provenance --access public
+        env:
+          TGZ: ${{ steps.pack.outputs.tgz }}
+      - name: Tag the release if it has no tag yet
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          tag="v$(node -p "require('./package.json').version")"
+          if git ls-remote --exit-code --tags origin "$tag" >/dev/null; then
+            echo "$tag already exists"
+          else
+            git tag "$tag"
+            git push origin "$tag"
+          fi

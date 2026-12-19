@@ -1,0 +1,380 @@
+{
+  "name": "argentina-map-react",
+  "version": "2.0.0",
+  "description": "Interactive map of Argentina as modular React/TypeScript components — provinces, departments/partidos and CABA barrios, bicontinental map and AMBA insets, fully stylable, clickable and hoverable. Pure SVG, official IGN boundaries with the Islas Malvinas in every map, no heavy mapping libraries.",
+  "keywords": [
+    "argentina",
+    "map",
+    "mapa",
+    "provincias",
+    "provinces",
+    "departamentos",
+    "partidos",
+    "indec",
+    "ign",
+    "react",
+    "svg",
+    "choropleth",
+    "typescript",
+    "component",
+    "barrios",
+    "caba",
+    "amba",
+    "bicontinental",
+    "antartida",
+    "malvinas"
+  ],
+  "author": "Pablo Alaniz <pablo@culturainteractiva.com>",
+  "license": "MIT",
+  "homepage": "https://pabloalaniz.github.io/Argentina-Map-React/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PabloAlaniz/Argentina-Map-React.git"
+  },
+  "bugs": {
+    "url": "https://github.com/PabloAlaniz/Argentina-Map-React/issues"
+  },
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./interactive": {
+      "import": {
+        "types": "./dist/interactive/index.d.ts",
+        "default": "./dist/interactive/index.js"
+      },
+      "require": {
+        "types": "./dist/interactive/index.d.cts",
+        "default": "./dist/interactive/index.cjs"
+      }
+    },
+    "./bicontinental": {
+      "import": {
+        "types": "./dist/bicontinental/index.d.ts",
+        "default": "./dist/bicontinental/index.js"
+      },
+      "require": {
+        "types": "./dist/bicontinental/index.d.cts",
+        "default": "./dist/bicontinental/index.cjs"
+      }
+    },
+    "./barrios/ciudad-de-buenos-aires": {
+      "import": {
+        "types": "./dist/barrios/ciudad-de-buenos-aires/index.d.ts",
+        "default": "./dist/barrios/ciudad-de-buenos-aires/index.js"
+      },
+      "require": {
+        "types": "./dist/barrios/ciudad-de-buenos-aires/index.d.cts",
+        "default": "./dist/barrios/ciudad-de-buenos-aires/index.cjs"
+      }
+    },
+    "./departamentos/buenos-aires": {
+      "import": {
+        "types": "./dist/departamentos/buenos-aires/index.d.ts",
+        "default": "./dist/departamentos/buenos-aires/index.js"
+      },
+      "require": {
+        "types": "./dist/departamentos/buenos-aires/index.d.cts",
+        "default": "./dist/departamentos/buenos-aires/index.cjs"
+      }
+    },
+    "./departamentos/catamarca": {
+      "import": {
+        "types": "./dist/departamentos/catamarca/index.d.ts",
+        "default": "./dist/departamentos/catamarca/index.js"
+      },
+      "require": {
+        "types": "./dist/departamentos/catamarca/index.d.cts",
+        "default": "./dist/departamentos/catamarca/index.cjs"
+      }
+    },
+    "./departamentos/chaco": {
+      "import": {
+        "types": "./dist/departamentos/chaco/index.d.ts",
+        "default": "./dist/departamentos/chaco/index.js"
+      },
+      "require": {
+        "types": "./dist/departamentos/chaco/index.d.cts",
+        "default": "./dist/departamentos/chaco/index.cjs"
+      }
+    },
+    "./departamentos/chubut": {
+      "import": {
+        "types": "./dist/departamentos/chubut/index.d.ts",
+        "default": "./dist/departamentos/chubut/index.js"
+      },
+      "require": {
+        "types": "./dist/departamentos/chubut/index.d.cts",
+        "default": "./dist/departamentos/chubut/index.cjs"
+      }
+    },
+    "./departamentos/ciudad-de-buenos-aires": {
+      "import": {
+        "types": "./dist/departamentos/ciudad-de-buenos-aires/index.d.ts",
+        "default": "./dist/departamentos/ciudad-de-buenos-aires/index.js"
+      },
+      "require": {
+        "types": "./dist/departamentos/ciudad-de-buenos-aires/index.d.cts",
+        "default": "./dist/departamentos/ciudad-de-buenos-aires/index.cjs"
+      }
+    },
+    "./departamentos/cordoba": {
+      "import": {
+        "types": "./dist/departamentos/cordoba/index.d.ts",
+        "default": "./dist/departamentos/cordoba/index.js"
+      },
+      "require": {
+        "types": "./dist/departamentos/cordoba/index.d.cts",
+        "default": "./dist/departamentos/cordoba/index.cjs"
+      }
+    },
+    "./departamentos/corrientes": {
+      "import": {
+        "types": "./dist/departamentos/corrientes/index.d.ts",
+        "default": "./dist/departamentos/corrientes/index.js"
+      },
+      "require": {
+        "types": "./dist/departamentos/corrientes/index.d.cts",
+        "default": "./dist/departamentos/corrientes/index.cjs"
+      }
+    },
+    "./departamentos/entre-rios": {
+      "import": {
+        "types": "./dist/departamentos/entre-rios/index.d.ts",
+        "default": "./dist/departamentos/entre-rios/index.js"
+      },
+      "require": {
+        "types": "./dist/departamentos/entre-rios/index.d.cts",
+        "default": "./dist/departamentos/entre-rios/index.cjs"
+      }
+    },
+    "./departamentos/formosa": {
+      "import": {
+        "types": "./dist/departamentos/formosa/index.d.ts",
+        "default": "./dist/departamentos/formosa/index.js"
+      },
+      "require": {
+        "types": "./dist/departamentos/formosa/index.d.cts",
+        "default": "./dist/departamentos/formosa/index.cjs"
+      }
+    },
+    "./departamentos/jujuy": {
+      "import": {
+        "types": "./dist/departamentos/jujuy/index.d.ts",
+        "default": "./dist/departamentos/jujuy/index.js"
+      },
+      "require": {
+        "types": "./dist/departamentos/jujuy/index.d.cts",
+        "default": "./dist/departamentos/jujuy/index.cjs"
+      }
+    },
+    "./departamentos/la-pampa": {
+      "import": {
+        "types": "./dist/departamentos/la-pampa/index.d.ts",
+        "default": "./dist/departamentos/la-pampa/index.js"
+      },
+      "require": {
+        "types": "./dist/departamentos/la-pampa/index.d.cts",
+        "default": "./dist/departamentos/la-pampa/index.cjs"
+      }
+    },
+    "./departamentos/la-rioja": {
+      "import": {
+        "types": "./dist/departamentos/la-rioja/index.d.ts",
+        "default": "./dist/departamentos/la-rioja/index.js"
+      },
+      "require": {
+        "types": "./dist/departamentos/la-rioja/index.d.cts",
+        "default": "./dist/departamentos/la-rioja/index.cjs"
+      }
+    },
+    "./departamentos/mendoza": {
+      "import": {
+        "types": "./dist/departamentos/mendoza/index.d.ts",
+        "default": "./dist/departamentos/mendoza/index.js"
+      },
+      "require": {
+        "types": "./dist/departamentos/mendoza/index.d.cts",
+        "default": "./dist/departamentos/mendoza/index.cjs"
+      }
+    },
+    "./departamentos/misiones": {
+      "import": {
+        "types": "./dist/departamentos/misiones/index.d.ts",
+        "default": "./dist/departamentos/misiones/index.js"
+      },
+      "require": {
+        "types": "./dist/departamentos/misiones/index.d.cts",
+        "default": "./dist/departamentos/misiones/index.cjs"
+      }
+    },
+    "./departamentos/neuquen": {
+      "import": {
+        "types": "./dist/departamentos/neuquen/index.d.ts",
+        "default": "./dist/departamentos/neuquen/index.js"
+      },
+      "require": {
+        "types": "./dist/departamentos/neuquen/index.d.cts",
+        "default": "./dist/departamentos/neuquen/index.cjs"
+      }
+    },
+    "./departamentos/rio-negro": {
+      "import": {
+        "types": "./dist/departamentos/rio-negro/index.d.ts",
+        "default": "./dist/departamentos/rio-negro/index.js"
+      },
+      "require": {
+        "types": "./dist/departamentos/rio-negro/index.d.cts",
+        "default": "./dist/departamentos/rio-negro/index.cjs"
+      }
+    },
+    "./departamentos/salta": {
+      "import": {
+        "types": "./dist/departamentos/salta/index.d.ts",
+        "default": "./dist/departamentos/salta/index.js"
+      },
+      "require": {
+        "types": "./dist/departamentos/salta/index.d.cts",
+        "default": "./dist/departamentos/salta/index.cjs"
+      }
+    },
+    "./departamentos/san-juan": {
+      "import": {
+        "types": "./dist/departamentos/san-juan/index.d.ts",
+        "default": "./dist/departamentos/san-juan/index.js"
+      },
+      "require": {
+        "types": "./dist/departamentos/san-juan/index.d.cts",
+        "default": "./dist/departamentos/san-juan/index.cjs"
+      }
+    },
+    "./departamentos/san-luis": {
+      "import": {
+        "types": "./dist/departamentos/san-luis/index.d.ts",
+        "default": "./dist/departamentos/san-luis/index.js"
+      },
+      "require": {
+        "types": "./dist/departamentos/san-luis/index.d.cts",
+        "default": "./dist/departamentos/san-luis/index.cjs"
+      }
+    },
+    "./departamentos/santa-cruz": {
+      "import": {
+        "types": "./dist/departamentos/santa-cruz/index.d.ts",
+        "default": "./dist/departamentos/santa-cruz/index.js"
+      },
+      "require": {
+        "types": "./dist/departamentos/santa-cruz/index.d.cts",
+        "default": "./dist/departamentos/santa-cruz/index.cjs"
+      }
+    },
+    "./departamentos/santa-fe": {
+      "import": {
+        "types": "./dist/departamentos/santa-fe/index.d.ts",
+        "default": "./dist/departamentos/santa-fe/index.js"
+      },
+      "require": {
+        "types": "./dist/departamentos/santa-fe/index.d.cts",
+        "default": "./dist/departamentos/santa-fe/index.cjs"
+      }
+    },
+    "./departamentos/santiago-del-estero": {
+      "import": {
+        "types": "./dist/departamentos/santiago-del-estero/index.d.ts",
+        "default": "./dist/departamentos/santiago-del-estero/index.js"
+      },
+      "require": {
+        "types": "./dist/departamentos/santiago-del-estero/index.d.cts",
+        "default": "./dist/departamentos/santiago-del-estero/index.cjs"
+      }
+    },
+    "./departamentos/tierra-del-fuego": {
+      "import": {
+        "types": "./dist/departamentos/tierra-del-fuego/index.d.ts",
+        "default": "./dist/departamentos/tierra-del-fuego/index.js"
+      },
+      "require": {
+        "types": "./dist/departamentos/tierra-del-fuego/index.d.cts",
+        "default": "./dist/departamentos/tierra-del-fuego/index.cjs"
+      }
+    },
+    "./departamentos/tucuman": {
+      "import": {
+        "types": "./dist/departamentos/tucuman/index.d.ts",
+        "default": "./dist/departamentos/tucuman/index.js"
+      },
+      "require": {
+        "types": "./dist/departamentos/tucuman/index.d.cts",
+        "default": "./dist/departamentos/tucuman/index.cjs"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "NOTICE",
+    "README.md"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "data:fetch": "node scripts/fetch-data.mjs",
+    "generate": "tsx scripts/generate.ts",
+    "build": "node --max-old-space-size=4096 node_modules/tsup/dist/cli-default.js",
+    "dev": "tsup --watch",
+    "lint": "eslint .",
+    "lint:pkg": "publint --strict && attw --pack . --profile node16",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:visual": "playwright test",
+    "coverage": "vitest run --coverage --coverage.reporter=json-summary --coverage.reporter=text",
+    "prepublishOnly": "npm run build"
+  },
+  "peerDependencies": {
+    "react": ">=16.8.0",
+    "react-dom": ">=16.8.0"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.3",
+    "@eslint/js": "^9.39.4",
+    "@playwright/test": "^1.60.0",
+    "@testing-library/dom": "^10.4.1",
+    "@testing-library/react": "^16.3.2",
+    "@types/d3-geo": "^3.1.0",
+    "@types/geojson": "^7946.0.15",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.7",
+    "@types/topojson-client": "^3.1.5",
+    "@types/topojson-specification": "^1.0.5",
+    "@vitest/coverage-v8": "^5.1.2",
+    "d3-geo": "^3.1.1",
+    "eslint": "^9.39.4",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "jsdom": "^31.3.0",
+    "mapshaper": "^0.8.23",
+    "publint": "^0.3.21",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "topojson-client": "^3.1.0",
+    "tsup": "^9.0.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.6.3",
+    "typescript-eslint": "^8.61.0",
+    "vitest": "^5.1.2",
+    "vitest-axe": "^0.1.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

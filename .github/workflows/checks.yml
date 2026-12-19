@@ -1,0 +1,61 @@
+# Every check a change must pass. Called by ci.yml (pushes and PRs) and by
+# npm-publish.yml (before anything is published), so the two never drift.
+name: Checks
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test (node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # Supported LTS lines + current. The dev toolchain (tsup 9, vitest 5,
+        # jsdom 31) needs Node ^22.18 || ^24.15 || >=26.
+        node: ["22", "24", "26"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Verify package exports resolve (publint + arethetypeswrong)
+        run: npm run lint:pkg
+      - name: Smoke-test the packed tarball (ESM + CJS + SSR, as a consumer)
+        run: |
+          npm pack --pack-destination "$RUNNER_TEMP"
+          node scripts/smoke-test-package.mjs "$RUNNER_TEMP"/argentina-map-react-*.tgz
+      - name: Verify generated components are up to date
+        run: |
+          npm run generate
+          git diff --exit-code -- src \
+            || (echo "::error::src/ is out of date — run 'npm run generate' and commit." && exit 1)
+
+  audit:
+    # Known advisories in the dependency tree (root + demo). Uses the lockfiles
+    # only: nothing is installed or executed.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - run: npm audit --audit-level=moderate
+      - run: npm audit --audit-level=moderate
+        working-directory: examples

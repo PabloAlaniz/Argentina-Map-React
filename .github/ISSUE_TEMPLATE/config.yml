@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Usage questions & docs
+    url: https://github.com/PabloAlaniz/Argentina-Map-React#readme
+    about: Check the README and ARCHITECTURE.md before opening an issue.

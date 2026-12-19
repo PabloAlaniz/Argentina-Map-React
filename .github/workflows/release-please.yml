@@ -1,0 +1,29 @@
+# Keeps a release PR open with the next version and its changelog, derived
+# from the Conventional Commits merged into main. Merging that PR tags the
+# release and starts the publish workflow.
+name: Release Please
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # release commits, tags and GitHub releases
+      pull-requests: write # the release PR
+      actions: write # start the publish workflow
+    steps:
+      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+        id: release
+      # Publishing runs as its own workflow so that npm's trusted publisher
+      # (which is bound to npm-publish.yml) recognises it.
+      - name: Publish to npm
+        if: steps.release.outputs.release_created == 'true'
+        run: gh workflow run npm-publish.yml --repo "$GITHUB_REPOSITORY" --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}

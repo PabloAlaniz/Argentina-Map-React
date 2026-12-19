@@ -1,0 +1,10 @@
+export { default as Bermejo } from "./Bermejo";
+export { default as Formosa } from "./Formosa";
+export { default as Laishi } from "./Laishi";
+export { default as Matacos } from "./Matacos";
+export { default as Patiño } from "./Patiño";
+export { default as Pilagás } from "./Pilagás";
+export { default as Pilcomayo } from "./Pilcomayo";
+export { default as Pirané } from "./Pirané";
+export { default as RamónLista } from "./RamónLista";
+export { default as MapaFormosa } from "./MapaFormosa";

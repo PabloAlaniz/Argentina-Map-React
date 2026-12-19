@@ -1,0 +1,16 @@
+export { default as Biedma } from "./Biedma";
+export { default as Cushamen } from "./Cushamen";
+export { default as Escalante } from "./Escalante";
+export { default as FlorentinoAmeghino } from "./FlorentinoAmeghino";
+export { default as Futaleufú } from "./Futaleufú";
+export { default as Gaiman } from "./Gaiman";
+export { default as Gastre } from "./Gastre";
+export { default as Languiñeo } from "./Languiñeo";
+export { default as Mártires } from "./Mártires";
+export { default as PasoDeIndios } from "./PasoDeIndios";
+export { default as Rawson } from "./Rawson";
+export { default as RíoSenguer } from "./RíoSenguer";
+export { default as Sarmiento } from "./Sarmiento";
+export { default as Tehuelches } from "./Tehuelches";
+export { default as Telsen } from "./Telsen";
+export { default as MapaChubut } from "./MapaChubut";
