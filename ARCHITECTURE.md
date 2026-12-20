@@ -92,7 +92,7 @@ The `in1.slice(0, 2)` that derives a province from a department now lives behind
 
 - **Generated components** (`src/provincias/`, `src/departamentos/`,
   `src/barrios/`, `src/bicontinental/`, `recuadros.ts`, `MapaArgentina.tsx`,
-  `ProvinceBase.tsx`) are memoized `<path>` wrappers. They
+  `ProvinceBase.tsx`, `src/equiarea/`, `src/grilla/`) are memoized `<path>` wrappers. They
   are owned by the generator and are git-tracked but never hand-edited (ESLint
   and the CI drift check both ignore / guard them; every file — including
   `ProvinceBase.tsx` — is rewritten on each `generate` run, so the emitter
@@ -117,6 +117,24 @@ The `in1.slice(0, 2)` that derives a province from a department now lives behind
   and bbox). Hand-written code beside them turns that into `project` /
   `invert` and the key resolver (`resolveProvince`, `keyData`) that lets a
   dataset keyed by ISO code or by plain names drive the components.
+
+- **Layouts are interchangeable** (`src/region-set.ts`). A `RegionLayout` is
+  what an overlay needs to draw on a map: `viewBox`, label points, callouts,
+  label size and, when the layout is a projection, `project([lon, lat])`. A
+  `RegionSet` adds the province components. There is one set per layout:
+  Mercator (`MERCATOR_SET`, hand-written in `src/interactive/sets.ts` from the
+  generated `geo/data` and `provincias/registry`), and the generated conic
+  equal-area (`EQUIAREA_SET`) and tile grid (`GRILLA_SET`, no `project`). `<ChoroplethMap set>` puts its set in a React context, so
+  `<Labels>`, `<Bubbles>` and `<Marker>` follow the enclosing map.
+- **Tree-shaking rules.** Every generated region component is
+  `/*#__PURE__*/ Object.assign(React.memo(React.forwardRef(…)), { displayName })`
+  (a bare `X.displayName = …` assignment is a side effect that keeps the file
+  alive; `ProvinceBase.tsx` still uses one, which is harmless because every
+  region imports it), and exported constants that a shared module reads are plain
+  literals or references (a template string or arithmetic over an import makes
+  bundlers keep the import). The overlays default to `MERCATOR_LAYOUT`, which
+  carries no components. `scripts/smoke-test-package.mjs` bundles single
+  imports with esbuild and fails if they exceed a size budget.
 
 We intentionally do **not** apply ports/adapters, repositories or aggregates to
 the runtime — those would be ceremony over pure functions.
@@ -153,7 +171,8 @@ and the npm publish workflow calls before releasing:
 - **Drift check** — re-runs `generate` and fails if `src/` differs from the
   committed output, so generated code can never silently diverge from the data.
 - **Package smoke test** — installs the packed tarball in a throwaway project
-  and loads every entry point in ESM and CJS (`scripts/smoke-test-package.mjs`).
+  and loads every entry point in ESM and CJS (`scripts/smoke-test-package.mjs`);
+  it also checks the `"use client"` directive and per-import size budgets.
 - `npm audit` — known advisories in the root and the demo.
 
 ## Glossary (ubiquitous language)
@@ -172,6 +191,10 @@ Aligning names across data, code and docs:
 | **Projection** | The single shared d3-geo Mercator fit, so every level aligns pixel-for-pixel. |
 | **Recuadro (inset)** | A window of the national map magnified in place. Windows are configured as lon/lat boxes (`CountryConfig.insets`) and emitted projected in `src/recuadros.ts`. |
 | **Bicontinental** | The full-territory map. Its own transverse Mercator (it must reach the pole at a uniform scale), hence its own set of paths under `src/bicontinental/`; it does not align with the shared projection. |
+| **Equal-area projection** | A projection that keeps relative areas (`equiarea/`: conic, standard parallels from config). The right base for a choropleth; Mercator stays the default. |
+| **Tile grid** | One equal cell per jurisdiction, roughly in place (`grilla/`, cells from `CountryConfig.tileGrid`). Not a projection: no `project`. |
+| **Border mesh** | Interior boundaries as one path, each shared edge once and no coastline (`PROVINCE_BORDERS`, `EQUIAREA_BORDERS`), so strokes don't double. |
+| **Callout** | A label drawn outside a region too small to hold it, joined by a leader line (`CountryConfig.callouts`; CABA). |
 | **Adaptive precision** | Path decimals chosen per feature from its projected size, raised for anything an inset can magnify. |
 | **Choropleth** | A map shaded by a data value per region (`useChoropleth`, `<ChoroplethMap>`). |
 | **Placement** | Where a region sits once projected: `centroid` (area-weighted, can fall outside), `labelPoint` (pole of inaccessibility of the largest part, always inside) and `bbox`. Computed by `scripts/geometry/placement.ts`. |

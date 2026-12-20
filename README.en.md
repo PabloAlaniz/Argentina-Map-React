@@ -119,6 +119,81 @@ match no jurisdiction. Any other prop goes to the `<svg>` (`className`,
 and announce their value. For full control, keep composing the provinces by
 hand as above.
 
+### Equal-area, grid and overlays
+
+**Mercator inflates Patagonia.** In a choropleth the eye reads area: Santa Cruz
+weighs far more than its true size. For data maps there are two alternatives,
+each in its own subpath with the same component names:
+
+- `argentina-map-react/equiarea` — the national map (continental American
+  sector and Islas Malvinas) in a **conic equal-area projection**: every
+  province keeps its true relative area. `MapaArgentinaEquiarea`,
+  `projectEquiarea([lon, lat])` / `invertEquiarea`, `EQUIAREA_VIEWBOX`,
+  `EQUIAREA_LABEL_POINTS`, `EQUIAREA_BORDERS`.
+- `argentina-map-react/grilla` — **one equal cell per jurisdiction**, roughly
+  in place: all weigh the same, CABA included. `MapaArgentinaGrilla`,
+  `GRILLA_VIEWBOX`, `GRILLA_CENTERS`.
+
+Each exports a *set* (`EQUIAREA_SET`, `GRILLA_SET`; Mercator's is
+`MERCATOR_SET`) that `<ChoroplethMap>` and the overlays accept, so switching
+layout is one prop:
+
+```tsx
+import { ChoroplethMap, Labels, Bubbles, Marker } from "argentina-map-react/interactive";
+import { EQUIAREA_SET, EQUIAREA_BORDERS } from "argentina-map-react/equiarea";
+
+<ChoroplethMap
+  set={EQUIAREA_SET}
+  borders={EQUIAREA_BORDERS}
+  data={{ "AR-B": 17.6, Cordoba: 4.0, CABA: 3.1 }}
+  steps={5}
+  method="quantile"
+  noDataPattern
+  legend="Population (M)"
+>
+  <Labels />
+  <Bubbles data={{ "AR-B": 17.6, Cordoba: 4.0 }} />
+  <Marker at={[-64.18, -31.42]} label="Córdoba" />
+</ChoroplethMap>;
+```
+
+- **`<Labels>`** puts the abbreviation (`CBA`, `NQN`…), the name or the ISO
+  code at each province's label point, with a halo so it reads over any
+  color, and takes CABA outside with a leader line.
+- **`<Bubbles>`** draws proportional symbols: each circle's **area** is
+  proportional to the value (better than a fill for counts).
+- **`<Marker>`** places a point by longitude / latitude with the map's own
+  projection (on the grid it draws nothing and warns in the console: the grid is not a
+  projection).
+- Inside a `<ChoroplethMap>` they take its layout; on their own they use
+  Mercator, or whatever you pass as `set`.
+- **`borders`** draws interior boundaries as **one mesh** (`PROVINCE_BORDERS`
+  from `geo`, `EQUIAREA_BORDERS`): each boundary once, at a constant screen
+  width. When you compose the provinces by hand inside
+  `<MapContainer nonScalingStroke>`, borders stay thin as you zoom
+  (`<ChoroplethMap>` doesn't zoom: it renders its own `<svg>` plus the legend).
+
+#### Scales and palettes
+
+```tsx
+import { ChoroplethMap, PALETTES } from "argentina-map-react/interactive";
+
+// quantiles: each class holds ~the same number of provinces (skewed data)
+<ChoroplethMap data={data} steps={5} method="quantile" />;
+// your own breaks: < 1, 1 – 3, ≥ 3
+<ChoroplethMap data={data} thresholds={[1, 3]} />;
+// diverging: 0 gets the neutral color, each side half the palette
+<ChoroplethMap data={change} midpoint={0} colors={PALETTES.purpleOrange} />;
+// categorical: text values → one color per category
+<ChoroplethMap data={{ Mendoza: "Cuyo", Salta: "NOA" }} legend />;
+```
+
+`PALETTES` holds colorblind-safe palettes: `blues` (default), `viridis`,
+`purpleOrange` and `redBlue` (diverging) and `okabeIto` (categorical).
+`noDataPattern` hatches regions without data so they can't be mistaken for the
+lowest class, and the legend's "Sin dato" (no data) swatch is hatched to match
+(rename it with `noDataLabel`).
+
 ### Interactive helpers: data + tooltip + legend (opt-in)
 
 So you don't hand-write the boilerplate, the `argentina-map-react/interactive`
@@ -246,7 +321,12 @@ don't import it, it adds nothing to the base bundle.
 | `<Legend scale title variant />` | component | Discrete swatches or a gradient bar, automatic. |
 | `useTooltip<T>()` | hook | `{ state, bind(content), show, move, hide }` — follows the cursor. |
 | `<Tooltip state>` | component | Portal tooltip; accepts a node or a render-prop. |
-| `<MapContainer viewBox minScale maxScale>` | component | SVG with drag-pan, wheel-zoom and double-click reset. |
+| `<MapContainer viewBox minScale maxScale nonScalingStroke>` | component | SVG with drag-pan, wheel-zoom and double-click reset; `nonScalingStroke` keeps border width as you zoom. |
+| `<Labels set text>`, `<Bubbles data>`, `<Marker at>` | components | Labels (with callouts), proportional symbols and lon/lat points; they take the enclosing map's layout. |
+| `MERCATOR_SET`, `MERCATOR_LAYOUT`, `useRegionSet`, `useRegionLayout`, `RegionSetContext` | sets | The Mercator layout (with and without components) and how to read the current map's. |
+| `createCategoryScale(opts)`, `useCategoryScale(opts)` | scale | `category → color`, with `entries` for the legend. |
+| `PALETTES`, `quantile` | utils | Colorblind-safe palettes and the quantile the classes use. |
+| `<NoDataPattern id>`, `hatchCss()` | style | Hatching for regions without data (SVG, and its CSS twin for legends). |
 | `useZoomPan(opts)` | hook | Headless: `{ transform, matrix, reset, zoomIn, zoomOut, ref, bind }`. |
 | `<DrillDownMap loaders fallback transitionMs>` | component | Overview → detail with lazy department maps (`React.lazy` + `Suspense`); optional fade. |
 | `useDrillDown<T>()` | hook | Navigation: `{ current, isDrilled, drill, back }`. |
@@ -327,6 +407,9 @@ const [x, y] = project([-64.18, -31.42]); // Córdoba city
 | types `ProvinceKey`, `JurisdictionInfo`, `RegionPlacement`, `ProvinceGeometry`, `DepartmentPlacement`, `KeyDataOptions` | Types of the above. |
 | `PROVINCE_GEOMETRY`, `DEPARTMENT_PLACEMENT` | Path, centroid, label point and bbox per region. |
 | `MERCATOR`, `VIEW_SIZE` | Parameters of the shared projection. |
+| `PROVINCE_LABEL_POINTS`, `PROVINCE_CALLOUTS` | Label and callout points, without the paths. |
+| `PROVINCE_BORDERS` | Interior boundaries as one mesh (~75 KB, ~30 KB gzip). |
+| `conicProject`, `conicInvert`, type `ConicParams` | The conic equal-area projection, dependency-free. |
 
 `PROVINCE_GEOMETRY` includes the paths: ~285 KB uncompressed (~90 KB gzip).
 `DEPARTMENT_PLACEMENT` is ~70 KB (~20 KB gzip), and the rest (`project`,
@@ -522,6 +605,13 @@ manages `left`/`top` itself (use `offset`, not `style.left`).
 - **`argentina-map-react/interactive`** (opt-in, zero-dependency): choropleth +
   legend, tooltip, zoom/pan, lazy drill-down to departments, AMBA / CABA insets
   and per-jurisdiction data. See the [reference](#reference--argentina-map-reactinteractive).
+- **`argentina-map-react/equiarea`**: the national map in a conic equal-area
+  projection (true areas), with its projection, labels and border mesh.
+- **`argentina-map-react/grilla`**: the national map as a grid, one equal
+  cell per jurisdiction.
+- **Truly tree-shakeable**: importing one province brings that one (~5 KB to
+  ~43 KB minified depending on the province; Salta ~15 KB), not all 24
+  (~290 KB); the helpers don't drag in paths they don't use.
 - **`argentina-map-react/geo`** (plain data, no React): projection
   (`project` / `invert`), centroids, label points and bboxes, and ISO / INDEC /
   name key resolution. See [Geometry and standard keys](#geometry-and-standard-keys-argentina-map-reactgeo).

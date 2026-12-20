@@ -99,7 +99,8 @@ scripts/      the generator, in clean layers (see ARCHITECTURE.md)
   application/  build + the generate use case
   config/       per-country CountryConfig (argentina.ts)
   generate.ts   composition root / CLI
-src/          the published package (generated components + interactive/ + geo/)
+src/          the published package (generated components, incl. equiarea/ and
+              grilla/, + interactive/ + geo/)
 data/source/  committed, simplified IGN TopoJSON
 tests/        Vitest tests
 examples/     the live demo

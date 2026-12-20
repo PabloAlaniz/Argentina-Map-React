@@ -102,12 +102,12 @@ data-driven). Patrones que se repiten y que acá todavía no tenemos:
 | Proyección y centroides exportados (marcadores, etiquetas) | ✅ `project` / `invert`, `PROVINCE_GEOMETRY` (Sprint 1) |
 | Geometría publicada como datos, aparte de los componentes | ✅ `argentina-map-react/geo` (Sprint 1; sin paths de departamentos) |
 | Componente data-driven (`data` → mapa) sin boilerplate | ✅ `<ChoroplethMap>` (Sprint 1) |
-| Proyección equiárea para choropleths | Solo Mercator (infla la Patagonia) |
-| Escalas quantile / threshold / divergentes | Lineal y quantize |
-| Bordes internos como malla única | Cada región traza su borde (doble trazo) |
-| Etiquetas y callouts para regiones chicas | No |
+| Proyección equiárea para choropleths | ✅ `argentina-map-react/equiarea` + prop `set` (Sprint 2) |
+| Escalas quantile / threshold / divergentes | ✅ `method`, `thresholds`, `midpoint`, categórica, `PALETTES` (Sprint 2) |
+| Bordes internos como malla única | ✅ `borders` + `nonScalingStroke` (Sprint 2) |
+| Etiquetas y callouts para regiones chicas | ✅ `<Labels>` (Sprint 2) |
 | Selección single / multi con ARIA (radio / checkbox) | Solo `onClick` |
-| Grilla equiárea (tile map) como alternativa al mapa | No |
+| Grilla de celdas iguales (tile map) como alternativa al mapa | ✅ `argentina-map-react/grilla` (Sprint 2) |
 
 ### Sprint 1 — Interoperabilidad: datos primero, render después ✅
 - [x] **Claves estándar:** ISO 3166-2, código INDEC, slug, nombre con o sin
@@ -127,16 +127,21 @@ data-driven). Patrones que se repiten y que acá todavía no tenemos:
   propia proyección) y paths de departamentos dentro de `geo`.
 
 ### Sprint 2 — Visualización estadística correcta
-- [ ] **Proyección equiárea opcional** (cónica) para choropleths; el set
-      Mercator queda como default. Decidir: subpath vs. prop.
-- [ ] **Escalas:** quantile, threshold (cortes manuales), divergente con punto
+- [x] **Proyección equiárea opcional** (cónica) para choropleths; el set
+      Mercator queda como default. Decidido: las dos cosas, un subpath
+      (`equiarea`) que exporta un set, y la prop `set` para usarlo.
+- [x] **Escalas:** quantile, threshold (cortes manuales), divergente con punto
       medio, categórica; paletas aptas para daltonismo; rayado para "sin dato".
-- [ ] **Bordes como malla única** + `vector-effect: non-scaling-stroke` en zoom.
-- [ ] **`<Labels>`** con posiciones precomputadas, abreviaturas y callouts para
-      CABA / Tucumán / regiones chicas.
-- [ ] **`<Marker>` / `<Bubbles>`** sobre la proyección exportada.
-- [ ] **Tile map:** grilla equiárea de 24 jurisdicciones.
+- [x] **Bordes como malla única** + `vector-effect: non-scaling-stroke` en zoom.
+- [x] **`<Labels>`** con posiciones precomputadas, abreviaturas y callouts
+      (por ahora solo CABA; Tucumán entra con su etiqueta interior).
+- [x] **`<Marker>` / `<Bubbles>`** sobre la proyección exportada.
+- [x] **Tile map:** grilla de celdas iguales de 24 jurisdicciones.
 - **Criterio:** el demo muestra el mismo dato en Mercator, equiárea y grilla.
+  ✅ Tarjeta "Mercator, equiárea y grilla" del demo.
+- Extra: importar una sola provincia traía las 24 (~290 KB); ahora trae esa
+  sola (~15 KB para Salta; hasta ~43 KB Tierra del Fuego), y el smoke test del paquete fija presupuestos por import
+  (adelanto del presupuesto de bundle del Sprint 3).
 
 ### Sprint 3 — Selección, accesibilidad avanzada y DX
 - [ ] **Selección controlada:** `selectionMode="single" | "multiple"`,
