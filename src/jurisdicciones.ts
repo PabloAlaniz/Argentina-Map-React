@@ -1,6 +1,10 @@
 /** Identifiers of a first-level jurisdiction, keyed by its component name. */
 export interface JurisdictionInfo {
-  /** Display name. */
+  /**
+   * Short display name, as the components use it ("Tierra del Fuego",
+   * "Ciudad de Buenos Aires"). The full official name, when different, is in
+   * `aliases`.
+   */
   readonly name: string;
   /** ISO 3166-2 code. */
   readonly iso: string;

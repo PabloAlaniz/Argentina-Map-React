@@ -54,7 +54,7 @@ export interface ChoroplethMapProps
  * a dataset keyed by ISO code or by plain names works as-is.
  *
  * ```tsx
- * <ChoroplethMap data={{ "AR-B": 17.5, Cordoba: 3.8, CABA: 3.1 }} steps={5} legend="Población (M)" />
+ * <ChoroplethMap data={{ "AR-B": 17.6, Cordoba: 4.0, CABA: 3.1 }} steps={4} legend="Población (M)" />
  * ```
  *
  * For full control, compose the province components with `useChoropleth`

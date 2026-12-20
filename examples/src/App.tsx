@@ -26,7 +26,7 @@ import {
 } from "argentina-map-react/geo";
 
 // A dataset as it usually arrives: CSV keyed by ISO 3166-2, not by component
-// name (population in millions, Censo 2022).
+// name (population in millions, Censo 2022, as in PROVINCE_DATA).
 const CSV_ISO = `iso,poblacion
 AR-B,17.57
 AR-C,3.12
@@ -369,7 +369,7 @@ export default function App() {
 
         <Card
           title="Desde un CSV (ISO)"
-          desc="<ChoroplethMap> recibe datos con cualquier clave (ISO, INDEC, nombre sin tildes) vía keyRows de argentina-map-react/geo."
+          desc="keyRows (argentina-map-react/geo) convierte las filas de un CSV con códigos ISO en datos; <ChoroplethMap> acepta claves ISO, INDEC o nombres sin tildes."
         >
           <ChoroplethMap
             className="map"

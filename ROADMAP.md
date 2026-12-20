@@ -98,10 +98,10 @@ data-driven). Patrones que se repiten y que acá todavía no tenemos:
 
 | Patrón observado | Estado acá |
 |---|---|
-| Claves por código estándar (ISO / código estadístico oficial) | Keyed por nombre de componente (con tildes) |
-| Proyección y centroides exportados (marcadores, etiquetas) | Pendiente (5b) |
-| Geometría publicada como datos, aparte de los componentes | Solo como `.tsx` |
-| Componente data-driven (`data` → mapa) sin boilerplate | Hay que iterar `Object.entries(AR)` |
+| Claves por código estándar (ISO / código estadístico oficial) | ✅ `resolveProvince`, `keyData`, `keyRows` (Sprint 1) |
+| Proyección y centroides exportados (marcadores, etiquetas) | ✅ `project` / `invert`, `PROVINCE_GEOMETRY` (Sprint 1) |
+| Geometría publicada como datos, aparte de los componentes | ✅ `argentina-map-react/geo` (Sprint 1; sin paths de departamentos) |
+| Componente data-driven (`data` → mapa) sin boilerplate | ✅ `<ChoroplethMap>` (Sprint 1) |
 | Proyección equiárea para choropleths | Solo Mercator (infla la Patagonia) |
 | Escalas quantile / threshold / divergentes | Lineal y quantize |
 | Bordes internos como malla única | Cada región traza su borde (doble trazo) |

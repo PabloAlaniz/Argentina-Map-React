@@ -96,7 +96,7 @@ tooltip, recuadro AMBA, barrios, bicontinental, zoom/pan, drill-down, …):
 
 ### Choropleth en un elemento: `<ChoroplethMap>`
 
-Si tus datos vienen de un CSV o una API, lo más probable es que estén keyed por
+Si tus datos vienen de un CSV o una API, lo más probable es que estén indexados por
 código ISO, por código INDEC o por nombre sin tildes — no por nombre de
 componente. `<ChoroplethMap>` acepta cualquiera de esas claves y arma el mapa,
 la escala, la leyenda y el tooltip:
@@ -114,8 +114,10 @@ import { ChoroplethMap } from "argentina-map-react/interactive";
 ```
 
 Acepta las mismas opciones que `useChoropleth` (`colors`, `steps`, `domain`,
-`unknownColor`, `format`) o una `scale` ya armada, más `regionProps` para
-personalizar cada región. Con `onRegionClick` las regiones se operan con teclado
+`unknownColor`, `format`) o una `scale` ya armada, más `borderColor`,
+`regionProps` para personalizar cada región y `onUnknownKey` para detectar
+claves que no corresponden a ninguna jurisdicción. El resto de las props va al
+`<svg>` (`className`, `aria-label`, …). Con `onRegionClick` las regiones se operan con teclado
 y anuncian su valor. Para control total, seguí componiendo las provincias a mano
 como arriba.
 
@@ -267,7 +269,7 @@ para dibujar con canvas u otro framework.
 **Claves estándar.** `resolveProvince` lleva cualquier forma habitual de nombrar
 una jurisdicción al nombre de componente: `"Córdoba"`, `"Cordoba"`,
 `"CÓRDOBA"`, `"cordoba"` (slug), `"AR-X"` (ISO 3166-2), `"14"` o `14` (INDEC) y
-alias como `"CABA"` o `"Capital Federal"`. `keyData` / `keyRows` re-keyean un
+alias como `"CABA"` o `"Capital Federal"`. `keyData` / `keyRows` reindexan un
 dataset entero:
 
 ```tsx
@@ -285,14 +287,20 @@ const data = keyRows(rows, (r) => r.iso, (r) => Number(r.valor));
 los componentes, así que lo que dibujes cae en su lugar (también en
 departamentos y barrios, que comparten proyección; el mapa bicontinental tiene
 la suya). `PROVINCE_GEOMETRY` trae por provincia el `d` del path, el
-`centroid`, un `labelPoint` que siempre cae adentro (el centroide de Tierra del
-Fuego, tirado por las Malvinas, cae en el mar) y el `bbox`;
+`centroid`, un `labelPoint` que siempre cae adentro de su parte más grande y el
+`bbox`, tal como se dibujan en el mapa nacional (sector continental americano e
+Islas Malvinas). Por ejemplo, Tierra del Fuego, Antártida e Islas del Atlántico
+Sur incluye acá la Isla Grande y las Islas Malvinas: su centroide cae en el mar,
+entre ambas, y su `labelPoint`, sobre la Isla Grande. Georgias del Sur,
+Sandwich del Sur y la Antártida Argentina están en el mapa bicontinental.
 `DEPARTMENT_PLACEMENT` trae lo mismo, sin path, para los 528 departamentos
 (por código INDEC).
 
 ```tsx
-import { project, PROVINCE_GEOMETRY, PROVINCE_KEYS } from "argentina-map-react/geo";
+import * as AR from "argentina-map-react";
+import { project, JURISDICCIONES, PROVINCE_GEOMETRY, PROVINCE_KEYS } from "argentina-map-react/geo";
 
+const { MapaArgentina, ProvinceBase, ...provinces } = AR;
 const [x, y] = project([-64.18, -31.42]); // Córdoba capital
 
 <svg viewBox="0 0 1000 1000">
@@ -300,8 +308,13 @@ const [x, y] = project([-64.18, -31.42]); // Córdoba capital
     <Province key={name} fill="#e2e8f0" stroke="#fff" />
   ))}
   {PROVINCE_KEYS.map((k) => (
-    <text key={k} x={PROVINCE_GEOMETRY[k].labelPoint[0]} y={PROVINCE_GEOMETRY[k].labelPoint[1]}>
-      {k}
+    <text
+      key={k}
+      x={PROVINCE_GEOMETRY[k].labelPoint[0]}
+      y={PROVINCE_GEOMETRY[k].labelPoint[1]}
+      textAnchor="middle"
+    >
+      {JURISDICCIONES[k].name}
     </text>
   ))}
   <circle cx={x} cy={y} r={6} fill="crimson" />
@@ -313,13 +326,18 @@ const [x, y] = project([-64.18, -31.42]); // Córdoba capital
 | `project([lon, lat])`, `invert([x, y])` | Lon/lat ↔ unidades del mapa nacional (`0 0 1000 1000`). |
 | `viewBoxOf(keys, padding?)` | `viewBox` que encuadra un conjunto de provincias. |
 | `resolveProvince(key)`, `getJurisdiction(key)` | Cualquier clave → nombre de componente / identificadores. |
-| `keyData(record, opts?)`, `keyRows(rows, getKey, getValue, opts?)` | Re-keyea un dataset; `onUnknown` reporta las claves que no matchean. |
-| `JURISDICCIONES`, `PROVINCE_KEYS`, type `ProvinceKey` | Nombre, ISO, INDEC, slug y alias de las 24. |
+| `keyData(record, opts?)`, `keyRows(rows, getKey, getValue, opts?)` | Reindexa un dataset; `onUnknown` reporta las claves que no corresponden a ninguna jurisdicción. |
+| `foldKey(s)` | Forma normalizada de un nombre (sin tildes, mayúsculas ni puntuación), la que usa `resolveProvince`. |
+| `JURISDICCIONES`, `PROVINCE_KEYS` | Nombre, ISO, INDEC, slug y alias de las 24. |
+| types `ProvinceKey`, `JurisdictionInfo`, `RegionPlacement`, `ProvinceGeometry`, `DepartmentPlacement`, `KeyDataOptions` | Tipos de lo anterior. |
 | `PROVINCE_GEOMETRY`, `DEPARTMENT_PLACEMENT` | Path, centroide, punto de etiqueta y bbox por región. |
 | `MERCATOR`, `VIEW_SIZE` | Parámetros de la proyección compartida. |
 
-`PROVINCE_GEOMETRY` incluye los paths (~360 KB sin comprimir): importá este
-subpath solo si lo necesitás.
+`PROVINCE_GEOMETRY` incluye los paths: ~285 KB sin comprimir (~90 KB gzip).
+`DEPARTMENT_PLACEMENT` pesa ~70 KB (~20 KB gzip), y el resto (`project`,
+`resolveProvince`, `keyData`, …) unos pocos KB. El subpath es tree-shakeable
+(`sideEffects: false`): con un bundler pagás solo lo que importás. Ojo:
+`viewBoxOf` lee los bbox de `PROVINCE_GEOMETRY` y lo arrastra entero.
 
 ### Departamentos y partidos (imports por subpath)
 
@@ -513,8 +531,10 @@ hook (usá `offset`, no `style.left`).
 - **`argentina-map-react/geo`** (datos puros, sin React): proyección
   (`project` / `invert`), centroides, puntos de etiqueta y bbox, y resolución de
   claves ISO / INDEC / nombres. Ver [Geometría y claves estándar](#geometría-y-claves-estándar-argentina-map-reactgeo).
-- **Server Components:** los componentes de provincia y `geo` renderizan en el
-  servidor; `interactive` (hooks y handlers) viene marcado con `"use client"`.
+- **Server Components:** los componentes generados (provincias, departamentos,
+  barrios, bicontinental) se pueden renderizar como Server Components (sin
+  handlers como `onClick`), y `geo` se puede importar desde código de servidor;
+  `interactive` (hooks y handlers) viene marcado con `"use client"`.
 
 Cada nivel se proyecta con la misma proyección `d3-geo`, así que barrios y
 departamentos alinean pixel a pixel con las provincias y el mapa nacional. Las

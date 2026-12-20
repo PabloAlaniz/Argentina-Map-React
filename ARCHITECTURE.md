@@ -92,16 +92,17 @@ The `in1.slice(0, 2)` that derives a province from a department now lives behind
 
 - **Generated components** (`src/provincias/`, `src/departamentos/`,
   `src/barrios/`, `src/bicontinental/`, `recuadros.ts`, `MapaArgentina.tsx`,
-  `ProvinceBase.tsx`) are memoized `<path>` wrappers.
-  `src/provincias/registry.ts` maps every province name to its component for
-  the interactive helpers; it uses named imports in a plain object (never a
-  namespace import) so bundlers can still drop unused provinces. They
+  `ProvinceBase.tsx`) are memoized `<path>` wrappers. They
   are owned by the generator and are git-tracked but never hand-edited (ESLint
   and the CI drift check both ignore / guard them; every file — including
   `ProvinceBase.tsx` — is rewritten on each `generate` run, so the emitter
   template is the single source of truth). Maps are `role="img"` with
   config-provided labels; regions render `data-id`/`data-name` and become
   keyboard-operable buttons when given an `onClick`.
+  `src/provincias/registry.ts` (also generated) maps every province name to its
+  component for `<ChoroplethMap>`; it uses static per-file imports in a plain
+  object (never a namespace import), so the registry, and with it every
+  province, is dropped when `<ChoroplethMap>` is not used.
 - **Interactive helpers** (`src/interactive/`) follow logic-in-hooks,
   view-in-components: `useChoropleth` / `useTooltip` hold the logic, `<Legend>` /
   `<Tooltip>` are the views. Zero runtime dependencies, shipped under a subpath

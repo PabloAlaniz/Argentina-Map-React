@@ -112,8 +112,10 @@ import { ChoroplethMap } from "argentina-map-react/interactive";
 ```
 
 It takes the same options as `useChoropleth` (`colors`, `steps`, `domain`,
-`unknownColor`, `format`) or a prebuilt `scale`, plus `regionProps` to
-customize each region. With `onRegionClick` the regions are keyboard-operable
+`unknownColor`, `format`) or a prebuilt `scale`, plus `borderColor`,
+`regionProps` to customize each region and `onUnknownKey` to catch keys that
+match no jurisdiction. Any other prop goes to the `<svg>` (`className`,
+`aria-label`, …). With `onRegionClick` the regions are keyboard-operable
 and announce their value. For full control, keep composing the provinces by
 hand as above.
 
@@ -281,13 +283,19 @@ const data = keyRows(rows, (r) => r.iso, (r) => Number(r.value));
 components, so whatever you draw lands in place (departments and barrios share
 it too; the bicontinental map has its own). `PROVINCE_GEOMETRY` holds, per
 province, the path `d`, the `centroid`, a `labelPoint` that always falls inside
-(Tierra del Fuego's centroid, pulled by the Malvinas, falls in the sea) and the
-`bbox`; `DEPARTMENT_PLACEMENT` holds the same, without paths, for the 528
+its largest part, and the `bbox`, as drawn on the national map (the continental
+American sector and the Islas Malvinas). For example, Tierra del Fuego,
+Antártida e Islas del Atlántico Sur covers Isla Grande and the Islas Malvinas
+here: its centroid falls in the sea between them, and its `labelPoint` lands on
+Isla Grande. Georgias del Sur, Sandwich del Sur and the Antártida Argentina are
+in the bicontinental map. `DEPARTMENT_PLACEMENT` holds the same, without paths, for the 528
 departments (by INDEC code).
 
 ```tsx
-import { project, PROVINCE_GEOMETRY, PROVINCE_KEYS } from "argentina-map-react/geo";
+import * as AR from "argentina-map-react";
+import { project, JURISDICCIONES, PROVINCE_GEOMETRY, PROVINCE_KEYS } from "argentina-map-react/geo";
 
+const { MapaArgentina, ProvinceBase, ...provinces } = AR;
 const [x, y] = project([-64.18, -31.42]); // Córdoba city
 
 <svg viewBox="0 0 1000 1000">
@@ -295,8 +303,13 @@ const [x, y] = project([-64.18, -31.42]); // Córdoba city
     <Province key={name} fill="#e2e8f0" stroke="#fff" />
   ))}
   {PROVINCE_KEYS.map((k) => (
-    <text key={k} x={PROVINCE_GEOMETRY[k].labelPoint[0]} y={PROVINCE_GEOMETRY[k].labelPoint[1]}>
-      {k}
+    <text
+      key={k}
+      x={PROVINCE_GEOMETRY[k].labelPoint[0]}
+      y={PROVINCE_GEOMETRY[k].labelPoint[1]}
+      textAnchor="middle"
+    >
+      {JURISDICCIONES[k].name}
     </text>
   ))}
   <circle cx={x} cy={y} r={6} fill="crimson" />
@@ -309,12 +322,18 @@ const [x, y] = project([-64.18, -31.42]); // Córdoba city
 | `viewBoxOf(keys, padding?)` | A `viewBox` framing a set of provinces. |
 | `resolveProvince(key)`, `getJurisdiction(key)` | Any key → component name / identifiers. |
 | `keyData(record, opts?)`, `keyRows(rows, getKey, getValue, opts?)` | Re-key a dataset; `onUnknown` reports keys that match nothing. |
-| `JURISDICCIONES`, `PROVINCE_KEYS`, type `ProvinceKey` | Name, ISO, INDEC, slug and aliases of the 24. |
+| `foldKey(s)` | Accent-, case- and punctuation-free form of a name, as `resolveProvince` uses it. |
+| `JURISDICCIONES`, `PROVINCE_KEYS` | Name, ISO, INDEC, slug and aliases of the 24. |
+| types `ProvinceKey`, `JurisdictionInfo`, `RegionPlacement`, `ProvinceGeometry`, `DepartmentPlacement`, `KeyDataOptions` | Types of the above. |
 | `PROVINCE_GEOMETRY`, `DEPARTMENT_PLACEMENT` | Path, centroid, label point and bbox per region. |
 | `MERCATOR`, `VIEW_SIZE` | Parameters of the shared projection. |
 
-`PROVINCE_GEOMETRY` includes the paths (~360 KB uncompressed): import this
-subpath only when you need it.
+`PROVINCE_GEOMETRY` includes the paths: ~285 KB uncompressed (~90 KB gzip).
+`DEPARTMENT_PLACEMENT` is ~70 KB (~20 KB gzip), and the rest (`project`,
+`resolveProvince`, `keyData`, …) a few KB. The subpath is tree-shakeable
+(`sideEffects: false`), so with a bundler you only pay for what you import.
+Note that `viewBoxOf` reads the bboxes from `PROVINCE_GEOMETRY` and pulls all
+of it in.
 
 ### Departments & partidos (subpath imports)
 
@@ -506,8 +525,10 @@ manages `left`/`top` itself (use `offset`, not `style.left`).
 - **`argentina-map-react/geo`** (plain data, no React): projection
   (`project` / `invert`), centroids, label points and bboxes, and ISO / INDEC /
   name key resolution. See [Geometry and standard keys](#geometry-and-standard-keys-argentina-map-reactgeo).
-- **Server Components:** the province components and `geo` render on the
-  server; `interactive` (hooks and handlers) ships marked `"use client"`.
+- **Server Components:** the generated components (provinces, departments,
+  barrios, bicontinental) can render as Server Components (without handlers
+  such as `onClick`), and `geo` can be imported from server code;
+  `interactive` (hooks and handlers) ships marked `"use client"`.
 
 Every level is projected with the same `d3-geo` projection, so barrios and
 departments align pixel-for-pixel with the provinces and the national map.

@@ -368,7 +368,11 @@ export default ${bi?.mapName};
         path: JURISDICTIONS_FILE,
         contents: `/** Identifiers of a first-level jurisdiction, keyed by its component name. */
 export interface JurisdictionInfo {
-  /** Display name. */
+  /**
+   * Short display name, as the components use it ("Tierra del Fuego",
+   * "Ciudad de Buenos Aires"). The full official name, when different, is in
+   * \`aliases\`.
+   */
   readonly name: string;
   /** ISO 3166-2 code. */
   readonly iso: string;
@@ -435,7 +439,12 @@ export interface ProvinceGeometry extends RegionPlacement {
   readonly d: string;
 }
 
-/** Placement of a second-level region (paths ship in each province's subpath). */
+/**
+ * Placement of a second-level region on the national map (paths ship in each
+ * province's subpath). In this frame, department 94021 (Islas del Atlántico
+ * Sur) covers the Islas Malvinas; Georgias del Sur and Sandwich del Sur, like
+ * the Antártida Argentina, are drawn only by the bicontinental map.
+ */
 export interface DepartmentPlacement extends RegionPlacement {
   readonly name: string;
   /** Component name of the province it belongs to. */
