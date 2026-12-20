@@ -2,6 +2,10 @@
 // Published under the `argentina-map-react/interactive` subpath so the base
 // package stays a zero-dependency set of SVG <path> components — import these
 // only when you want data binding, tooltips or a legend.
+//
+// The built file starts with a "use client" directive (added by tsup.config.ts):
+// these are hooks and event handlers, so React Server Components must treat
+// the whole subpath as a client boundary.
 
 export { createChoropleth, useChoropleth, DEFAULT_PALETTE } from "./choropleth";
 export type { ColorScale, ChoroplethOptions, LegendBin } from "./choropleth";
@@ -34,6 +38,9 @@ export { DrillDownMap, useDrillDown } from "./DrillDownMap";
 export type { DrillDownMapProps, UseDrillDown, ProvinceLoader } from "./DrillDownMap";
 
 export { fillTransition, FILL_TRANSITION, usePrefersReducedMotion } from "./transitions";
+
+export { ChoroplethMap } from "./ChoroplethMap";
+export type { ChoroplethMapProps, ChoroplethRegion } from "./ChoroplethMap";
 
 export { Recuadro } from "./Recuadro";
 export type { RecuadroProps } from "./Recuadro";

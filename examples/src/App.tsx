@@ -6,6 +6,7 @@ import * as BARRIOS_CABA from "argentina-map-react/barrios/ciudad-de-buenos-aire
 import { MapaArgentinaBicontinental } from "argentina-map-react/bicontinental";
 import {
   Recuadro,
+  ChoroplethMap,
   useChoropleth,
   useTooltip,
   Tooltip,
@@ -16,6 +17,42 @@ import {
   fillTransition,
   type ProvinceLoader,
 } from "argentina-map-react/interactive";
+import {
+  keyRows,
+  project,
+  PROVINCE_GEOMETRY,
+  JURISDICCIONES,
+  PROVINCE_KEYS,
+} from "argentina-map-react/geo";
+
+// A dataset as it usually arrives: CSV keyed by ISO 3166-2, not by component
+// name (population in millions, Censo 2022).
+const CSV_ISO = `iso,poblacion
+AR-B,17.57
+AR-C,3.12
+AR-X,3.98
+AR-S,3.56
+AR-M,2.01
+AR-T,1.69
+AR-A,1.44
+AR-E,1.43`;
+const POBLACION_ISO = keyRows(
+  CSV_ISO.split("\n").slice(1).map((line) => line.split(",")),
+  ([iso]) => iso,
+  ([, value]) => Number(value),
+);
+
+// Cities placed by longitude / latitude with the shared projection.
+const CIUDADES: [name: string, lon: number, lat: number][] = [
+  ["Buenos Aires", -58.38, -34.6],
+  ["Córdoba", -64.18, -31.42],
+  ["Rosario", -60.65, -32.95],
+  ["Mendoza", -68.83, -32.89],
+  ["San Miguel de Tucumán", -65.22, -26.82],
+  ["Salta", -65.41, -24.79],
+  ["Neuquén", -68.06, -38.95],
+  ["Ushuaia", -68.3, -54.8],
+];
 
 // slug → lazy loader for that province's departments map. Each is a dynamic
 // import, so the partidos are code-split and fetched only when drilled into.
@@ -328,6 +365,51 @@ export default function App() {
           desc={`${partidoEntries.length} partidos vía argentina-map-react/departamentos/buenos-aires.`}
         >
           <MapaBuenosAires className="map" style={{ color: "#2563eb" }} />
+        </Card>
+
+        <Card
+          title="Desde un CSV (ISO)"
+          desc="<ChoroplethMap> recibe datos con cualquier clave (ISO, INDEC, nombre sin tildes) vía keyRows de argentina-map-react/geo."
+        >
+          <ChoroplethMap
+            className="map"
+            data={POBLACION_ISO}
+            steps={4}
+            format={(n) => `${n.toFixed(1)}M`}
+            legend="Población (millones)"
+            tooltip={(r) => (
+              <>
+                <strong>{r.name}</strong> ({r.iso}): {r.value != null ? `${r.value}M` : "sin dato"}
+              </>
+            )}
+          />
+        </Card>
+
+        <Card
+          title="Marcadores y etiquetas (geo)"
+          desc="project([lon, lat]) ubica ciudades; PROVINCE_GEOMETRY trae el punto de etiqueta de cada provincia."
+        >
+          <svg viewBox="0 0 1000 1000" className="map" role="img" aria-label="Ciudades de Argentina">
+            {provinceEntries.map(([name, Province]) => (
+              <Province key={name} fill="#e2e8f0" stroke="#fff" />
+            ))}
+            {PROVINCE_KEYS.filter((k) => k !== "CiudadDeBuenosAires").map((k) => {
+              const [x, y] = PROVINCE_GEOMETRY[k].labelPoint;
+              return (
+                <text key={k} x={x} y={y} fontSize={22} fontWeight={600} textAnchor="middle" dominantBaseline="middle" fill="#64748b">
+                  {JURISDICCIONES[k].iso.slice(3)}
+                </text>
+              );
+            })}
+            {CIUDADES.map(([name, lon, lat]) => {
+              const [x, y] = project([lon, lat]);
+              return (
+                <circle key={name} cx={x} cy={y} r={8} fill="#dc2626" stroke="#fff" strokeWidth={2}>
+                  <title>{name}</title>
+                </circle>
+              );
+            })}
+          </svg>
         </Card>
       </div>
 

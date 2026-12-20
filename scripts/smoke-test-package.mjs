@@ -102,6 +102,26 @@ try {
     failures.push("server-rendering <MapaArgentina /> failed (see above)");
   }
 
+  // React Server Components: the interactive subpath (hooks, handlers) must be
+  // a client boundary; the province components and the geo data must not, so
+  // they keep rendering on the server.
+  const pkgRoot = path.join(dir, "node_modules", pkg.name);
+  for (const [file, client] of [
+    ["dist/interactive/index.js", true],
+    ["dist/interactive/index.cjs", true],
+    ["dist/index.js", false],
+    ["dist/geo/index.js", false],
+  ]) {
+    const head = fs.readFileSync(path.join(pkgRoot, file), "utf8").slice(0, 20);
+    if (head.startsWith('"use client"') !== client)
+      failures.push(`${file}: ${client ? "missing" : "unexpected"} "use client" directive`);
+  }
+  // geo is plain data: it must load without React.
+  if (/from ['"]react['"]|require\(['"]react['"]\)/.test(
+    fs.readFileSync(path.join(pkgRoot, "dist/geo/index.js"), "utf8"),
+  ))
+    failures.push("dist/geo/index.js: imports React");
+
   // Sovereignty: the published files never use the foreign toponym for the
   // Islas Malvinas (built from parts so this script does not match itself).
   const foreign = new RegExp(["falk", "land"].join(""), "i");

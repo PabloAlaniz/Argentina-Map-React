@@ -13,6 +13,14 @@ export interface JurisdictionMeta {
   name: string;
   /** Subpath / folder used for the second-level exports. */
   slug: string;
+  /** ISO 3166-2 subdivision code, e.g. `"AR-X"`. */
+  iso: string;
+  /**
+   * Other names the jurisdiction goes by in real datasets (official long
+   * name, acronyms). Accent / case / punctuation variants need no entry:
+   * lookups fold those already.
+   */
+  aliases?: readonly string[];
 }
 
 /** Everything country-specific the generator needs to emit a full tree. */
@@ -143,6 +151,43 @@ export interface InsetRegion {
 export interface BicontinentalMap {
   viewBox: string;
   components: ProvinceComponent[];
+}
+
+/** Projected point `[x, y]` in map units. */
+export type Point = readonly [number, number];
+
+/** Where a region sits on the map: everything needed to place a marker or a label. */
+export interface Placement {
+  /** Area-weighted centroid. Can fall outside a concave or multi-part region. */
+  centroid: Point;
+  /** Pole of inaccessibility of the largest part: always inside, best for labels. */
+  labelPoint: Point;
+  /** Bounding box `[x0, y0, x1, y1]`. */
+  bbox: readonly [number, number, number, number];
+}
+
+/** A first-level region in the geometry dataset. */
+export interface ProvinceGeometry extends Placement {
+  comp: string;
+  d: string;
+}
+
+/** A second-level region in the geometry dataset (no path: those ship per province). */
+export interface DepartmentGeometry extends Placement {
+  /** INDEC department code. */
+  id: string;
+  name: string;
+  /** Component name of its province. */
+  province: string;
+}
+
+/** Everything the `geo` subpath ships: projection constants plus per-region geometry. */
+export interface GeoDataset {
+  viewSize: number;
+  /** Parameters of the shared Mercator fit: `x = tx + k·λ`, `y = ty − k·ln tan(π/4 + φ/2)`. */
+  mercator: { scale: number; translate: readonly [number, number] };
+  provinces: ProvinceGeometry[];
+  departments: DepartmentGeometry[];
 }
 
 /** A file the emitter produced: path relative to the package `src/` dir + contents. */

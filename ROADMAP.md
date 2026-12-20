@@ -64,8 +64,8 @@ Prioridades y próximos pasos. Última actualización: 2026-12-20.
 - [x] `<Recuadro>`: recuadros del AMBA / CABA dentro del mapa nacional.
 - [x] Mapa bicontinental (`bicontinental`) con Antártida e Islas del Atlántico Sur.
 - [x] Precisión adaptativa: más decimales y vértices en regiones chicas.
-- [ ] Exportar la proyección (`project([lon, lat])`) y centroides para
-      marcadores, burbujas y etiquetas.
+- [x] Exportar la proyección (`project([lon, lat])`) y centroides para
+      marcadores, burbujas y etiquetas (`argentina-map-react/geo`).
 - [ ] Barrios / localidades de otras ciudades (Rosario, Córdoba, GBA).
 - **Criterio:** CABA y el conurbano legibles en un choropleth nacional. ✅
 
@@ -109,17 +109,22 @@ data-driven). Patrones que se repiten y que acá todavía no tenemos:
 | Selección single / multi con ARIA (radio / checkbox) | Solo `onClick` |
 | Grilla equiárea (tile map) como alternativa al mapa | No |
 
-### Sprint 1 — Interoperabilidad: datos primero, render después
-- [ ] **Claves estándar:** `data` acepta ISO 3166-2, código INDEC o nombre de
-      componente; helpers `byIso()` / `byIndec()` y alias sin tildes.
-- [ ] **Proyección exportada:** `project([lon, lat])`, `invert([x, y])`,
+### Sprint 1 — Interoperabilidad: datos primero, render después ✅
+- [x] **Claves estándar:** ISO 3166-2, código INDEC, slug, nombre con o sin
+      tildes y alias (`CABA`) → nombre de componente: `resolveProvince`,
+      `keyData`, `keyRows`, `JURISDICCIONES`.
+- [x] **Proyección exportada:** `project([lon, lat])`, `invert([x, y])`,
       centroide y punto de etiqueta (polo de inaccesibilidad) + bbox por región.
-- [ ] **Componente data-driven:** `<MapaArgentina regions={…}>` o
-      `<Choropleth data by="iso" />` con render-prop por región.
-- [ ] **Subpath de geometría pura** (`argentina-map-react/geo`): paths +
+- [x] **Componente data-driven:** `<ChoroplethMap data>` (escala, leyenda,
+      tooltip, click accesible) con `regionProps` por región.
+- [x] **Subpath de geometría pura** (`argentina-map-react/geo`): paths +
       metadatos como datos, para canvas u otros frameworks.
-- [ ] **RSC / SSR:** `"use client"` en `interactive`, test de `renderToString`.
-- **Criterio:** un choropleth nacional desde un CSV con códigos ISO en <10 líneas.
+- [x] **RSC / SSR:** `"use client"` en `interactive` (verificado en el smoke
+      test del tarball), test de `renderToString` de `<ChoroplethMap>`.
+- **Criterio:** un choropleth nacional desde un CSV con códigos ISO en <10 líneas. ✅
+      (`keyRows` + `<ChoroplethMap>`; tarjeta "Desde un CSV (ISO)" del demo).
+- Pendiente para más adelante: `project` para el mapa bicontinental (tiene su
+  propia proyección) y paths de departamentos dentro de `geo`.
 
 ### Sprint 2 — Visualización estadística correcta
 - [ ] **Proyección equiárea opcional** (cónica) para choropleths; el set

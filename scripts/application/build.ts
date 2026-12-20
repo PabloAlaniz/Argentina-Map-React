@@ -11,6 +11,7 @@ import {
   buildProjection,
   buildTransverseProjection,
 } from "../geometry/projection";
+import { placementFor } from "../geometry/placement";
 import { componentName, departmentCode, provinceOf } from "../domain/identifiers";
 import type { GeoProjection } from "d3-geo";
 import type { Feature } from "geojson";
@@ -19,6 +20,8 @@ import type {
   BicontinentalMap,
   CountryConfig,
   DepartmentComponent,
+  DepartmentGeometry,
+  GeoDataset,
   InsetRegion,
   JurisdictionNeighborhoods,
   NeighborhoodComponent,
@@ -233,4 +236,55 @@ export function buildBicontinental(
   }
   if (components.length === 0) return null;
   return { viewBox: `0 0 ${cfg.viewWidth} ${height}`, components: components.sort(byComp) };
+}
+
+const round6 = (n: number): number => Math.round(n * 1e6) / 1e6;
+
+/**
+ * The geometry dataset behind the `geo` subpath: the shared projection's
+ * constants (so consumers can project lon/lat themselves) plus, per region,
+ * the path, centroid, label point and bbox — in the same units as the
+ * components, so markers and labels line up with the map.
+ */
+export function buildGeo(
+  provinces: Boundaries,
+  departments: Boundaries | null,
+  config: CountryConfig,
+): GeoDataset {
+  const projection = buildProjection(provinces, config.viewSize);
+  const [tx, ty] = projection.translate();
+
+  const paths = new Map(buildProvinces(provinces, config).map((p) => [p.comp, p.d]));
+  const provinceGeo = provinces.features
+    .map((f) => ({ f, meta: config.jurisdictions[f.properties.in1] }))
+    .filter(({ meta }) => meta && paths.has(meta.comp.normalize("NFC")))
+    .map(({ f, meta }) => {
+      const comp = meta.comp.normalize("NFC");
+      return { comp, d: paths.get(comp)!, ...placementFor(projection, f) };
+    })
+    .sort(byComp);
+
+  const departmentGeo: DepartmentGeometry[] = [];
+  for (const f of departments?.features ?? []) {
+    const meta = config.jurisdictions[provinceOf(departmentCode(f.properties.in1))];
+    if (!meta) continue;
+    const placement = placementFor(projection, f);
+    if (!placement.bbox.every(Number.isFinite)) continue; // empty geometry
+    departmentGeo.push({
+      id: f.properties.in1,
+      name: f.properties.nam.normalize("NFC"),
+      province: meta.comp.normalize("NFC"),
+      ...placement,
+    });
+  }
+  departmentGeo.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+
+  return {
+    viewSize: config.viewSize,
+    // Rounded so the emitted constants don't flicker with last-ulp float
+    // differences between runtimes (the CI drift check runs on several Nodes).
+    mercator: { scale: round6(projection.scale()), translate: [round6(tx), round6(ty)] },
+    provinces: provinceGeo,
+    departments: departmentGeo,
+  };
 }

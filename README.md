@@ -94,6 +94,31 @@ Mirá [`examples/`](./examples) para demos ejecutables (básico, choropleth, dat
 tooltip, recuadro AMBA, barrios, bicontinental, zoom/pan, drill-down, …):
 `cd examples && npm install && npm run dev`.
 
+### Choropleth en un elemento: `<ChoroplethMap>`
+
+Si tus datos vienen de un CSV o una API, lo más probable es que estén keyed por
+código ISO, por código INDEC o por nombre sin tildes — no por nombre de
+componente. `<ChoroplethMap>` acepta cualquiera de esas claves y arma el mapa,
+la escala, la leyenda y el tooltip:
+
+```tsx
+import { ChoroplethMap } from "argentina-map-react/interactive";
+
+<ChoroplethMap
+  data={{ "AR-B": 17.6, Cordoba: 4.0, CABA: 3.1, "50": 2.0 }}
+  steps={4}
+  legend="Población (M)"
+  tooltip={(r) => `${r.name}: ${r.value ?? "s/d"}`}
+  onRegionClick={(r) => console.log(r.key, r.iso, r.indec)}
+/>;
+```
+
+Acepta las mismas opciones que `useChoropleth` (`colors`, `steps`, `domain`,
+`unknownColor`, `format`) o una `scale` ya armada, más `regionProps` para
+personalizar cada región. Con `onRegionClick` las regiones se operan con teclado
+y anuncian su valor. Para control total, seguí componiendo las provincias a mano
+como arriba.
+
 ### Helpers interactivos: datos + tooltip + leyenda (opt-in)
 
 Para no escribir el boilerplate a mano, el subpath
@@ -217,6 +242,7 @@ importás, no pesa en el bundle base.
 
 | Export | Tipo | Qué hace |
 |---|---|---|
+| `<ChoroplethMap data …>` | componente | Choropleth nacional en un elemento; `data` con cualquier clave (ISO, INDEC, nombre). |
 | `useChoropleth(opts)` | hook | Escala memoizada `valor → color`; expone `domain`, `bins`, `gradientCss`. |
 | `createChoropleth(opts)` | función pura | Igual sin React (SSR / tests). `DEFAULT_PALETTE` es la paleta por defecto. |
 | `<Legend scale title variant />` | componente | Swatches (discreta) o barra de gradiente (continua), automático. |
@@ -232,6 +258,68 @@ importás, no pesa en el bundle base.
 | `usePrefersReducedMotion()` | hook | `true` si el SO pide menos animaciones (las del paquete ya lo respetan). |
 | `parseHex`, `toHex`, `mix`, `samplePalette` | utils de color | Helpers puros que usa el choropleth. |
 | `transformToMatrix`, `zoomAround`, `panBy`, `clampScale`, `IDENTITY_TRANSFORM` | utils de zoom | Math pura del pan/zoom (testeable sin DOM). |
+
+### Geometría y claves estándar (`argentina-map-react/geo`)
+
+Datos puros, sin React ni dependencias: sirve en Server Components, en Node y
+para dibujar con canvas u otro framework.
+
+**Claves estándar.** `resolveProvince` lleva cualquier forma habitual de nombrar
+una jurisdicción al nombre de componente: `"Córdoba"`, `"Cordoba"`,
+`"CÓRDOBA"`, `"cordoba"` (slug), `"AR-X"` (ISO 3166-2), `"14"` o `14` (INDEC) y
+alias como `"CABA"` o `"Capital Federal"`. `keyData` / `keyRows` re-keyean un
+dataset entero:
+
+```tsx
+import { keyRows, resolveProvince, JURISDICCIONES } from "argentina-map-react/geo";
+
+resolveProvince("AR-X"); // "Córdoba"
+JURISDICCIONES.Córdoba; // { name, iso: "AR-X", indec: "14", slug: "cordoba", aliases }
+
+// filas de un CSV → { BuenosAires: 17.6, Mendoza: 2 }
+const rows = [{ iso: "AR-B", valor: "17.6" }, { iso: "AR-M", valor: "2" }];
+const data = keyRows(rows, (r) => r.iso, (r) => Number(r.valor));
+```
+
+**Marcadores y etiquetas.** `project([lon, lat])` usa la misma proyección que
+los componentes, así que lo que dibujes cae en su lugar (también en
+departamentos y barrios, que comparten proyección; el mapa bicontinental tiene
+la suya). `PROVINCE_GEOMETRY` trae por provincia el `d` del path, el
+`centroid`, un `labelPoint` que siempre cae adentro (el centroide de Tierra del
+Fuego, tirado por las Malvinas, cae en el mar) y el `bbox`;
+`DEPARTMENT_PLACEMENT` trae lo mismo, sin path, para los 528 departamentos
+(por código INDEC).
+
+```tsx
+import { project, PROVINCE_GEOMETRY, PROVINCE_KEYS } from "argentina-map-react/geo";
+
+const [x, y] = project([-64.18, -31.42]); // Córdoba capital
+
+<svg viewBox="0 0 1000 1000">
+  {Object.entries(provinces).map(([name, Province]) => (
+    <Province key={name} fill="#e2e8f0" stroke="#fff" />
+  ))}
+  {PROVINCE_KEYS.map((k) => (
+    <text key={k} x={PROVINCE_GEOMETRY[k].labelPoint[0]} y={PROVINCE_GEOMETRY[k].labelPoint[1]}>
+      {k}
+    </text>
+  ))}
+  <circle cx={x} cy={y} r={6} fill="crimson" />
+</svg>;
+```
+
+| Export | Qué hace |
+|---|---|
+| `project([lon, lat])`, `invert([x, y])` | Lon/lat ↔ unidades del mapa nacional (`0 0 1000 1000`). |
+| `viewBoxOf(keys, padding?)` | `viewBox` que encuadra un conjunto de provincias. |
+| `resolveProvince(key)`, `getJurisdiction(key)` | Cualquier clave → nombre de componente / identificadores. |
+| `keyData(record, opts?)`, `keyRows(rows, getKey, getValue, opts?)` | Re-keyea un dataset; `onUnknown` reporta las claves que no matchean. |
+| `JURISDICCIONES`, `PROVINCE_KEYS`, type `ProvinceKey` | Nombre, ISO, INDEC, slug y alias de las 24. |
+| `PROVINCE_GEOMETRY`, `DEPARTMENT_PLACEMENT` | Path, centroide, punto de etiqueta y bbox por región. |
+| `MERCATOR`, `VIEW_SIZE` | Parámetros de la proyección compartida. |
+
+`PROVINCE_GEOMETRY` incluye los paths (~360 KB sin comprimir): importá este
+subpath solo si lo necesitás.
 
 ### Departamentos y partidos (imports por subpath)
 
@@ -422,6 +510,11 @@ hook (usá `offset`, no `style.left`).
 - **`argentina-map-react/interactive`** (opt-in, sin dependencias): choropleth +
   leyenda, tooltip, zoom/pan, drill-down lazy a departamentos, recuadros del
   AMBA / CABA y datos por jurisdicción. Ver la [referencia](#referencia--argentina-map-reactinteractive).
+- **`argentina-map-react/geo`** (datos puros, sin React): proyección
+  (`project` / `invert`), centroides, puntos de etiqueta y bbox, y resolución de
+  claves ISO / INDEC / nombres. Ver [Geometría y claves estándar](#geometría-y-claves-estándar-argentina-map-reactgeo).
+- **Server Components:** los componentes de provincia y `geo` renderizan en el
+  servidor; `interactive` (hooks y handlers) viene marcado con `"use client"`.
 
 Cada nivel se proyecta con la misma proyección `d3-geo`, así que barrios y
 departamentos alinean pixel a pixel con las provincias y el mapa nacional. Las

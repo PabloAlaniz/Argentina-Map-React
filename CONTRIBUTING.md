@@ -28,11 +28,12 @@ The repo is two things that share a git history (full detail in
 1. **The generator** (`scripts/`) — loads official IGN boundary data, projects
    it with a shared `d3-geo` projection, and **emits** the React components.
 2. **The published package** (`src/`) — the generated `<path>` components plus
-   the opt-in `src/interactive/` helpers.
+   the opt-in `src/interactive/` helpers and the `src/geo/` data subpath.
 
 > **Generated files are not hand-edited.** `src/provincias/`,
 > `src/departamentos/`, `src/barrios/`, `src/bicontinental/`, `src/recuadros.ts`,
-> `src/MapaArgentina.tsx` and `src/ProvinceBase.tsx` are produced by the generator. To change them, edit the generator (usually
+> `src/jurisdicciones.ts`, `src/geo/data.ts`, `src/MapaArgentina.tsx` and
+> `src/ProvinceBase.tsx` are produced by the generator. To change them, edit the generator (usually
 > `scripts/emit/react.ts`) and run `npm run generate`. CI fails if the committed
 > `src/` differs from what the generator produces (the **drift check**).
 
@@ -98,7 +99,7 @@ scripts/      the generator, in clean layers (see ARCHITECTURE.md)
   application/  build + the generate use case
   config/       per-country CountryConfig (argentina.ts)
   generate.ts   composition root / CLI
-src/          the published package (generated components + interactive/)
+src/          the published package (generated components + interactive/ + geo/)
 data/source/  committed, simplified IGN TopoJSON
 tests/        Vitest tests
 examples/     the live demo

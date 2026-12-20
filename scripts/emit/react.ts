@@ -8,7 +8,9 @@ import type {
   CountryConfig,
   DepartmentComponent,
   EmittedFile,
+  GeoDataset,
   InsetRegion,
+  Point,
   JurisdictionNeighborhoods,
   NeighborhoodComponent,
   ProvinceComponent,
@@ -97,6 +99,7 @@ export interface ReactEmitter {
   provinceBase(): EmittedFile;
   province(c: ProvinceComponent): EmittedFile;
   provincesIndex(cs: ProvinceComponent[]): EmittedFile;
+  provincesRegistry(cs: ProvinceComponent[]): EmittedFile;
   nationalMap(cs: ProvinceComponent[]): EmittedFile;
   department(slug: string, c: DepartmentComponent): EmittedFile;
   mapaProvincia(p: ProvinceDepartments): EmittedFile;
@@ -109,7 +112,17 @@ export interface ReactEmitter {
   bicontinentalRegion(c: ProvinceComponent): EmittedFile;
   bicontinentalMap(m: BicontinentalMap): EmittedFile;
   bicontinentalIndex(m: BicontinentalMap): EmittedFile;
+  jurisdictions(): EmittedFile;
+  geoData(g: GeoDataset): EmittedFile;
 }
+
+/** Path of the generated identifier table, relative to \`src/\`. */
+export const JURISDICTIONS_FILE = "jurisdicciones.ts";
+/** Path of the generated geometry dataset, relative to \`src/\`. */
+export const GEO_DATA_FILE = "geo/data.ts";
+
+const q = (s: string): string => JSON.stringify(s);
+const pt = (p: Point): string => `[${p[0]}, ${p[1]}]`;
 
 export function createReactEmitter(config: CountryConfig): ReactEmitter {
   const { firstLevel, secondLevel } = config.dirs;
@@ -129,6 +142,26 @@ export function createReactEmitter(config: CountryConfig): ReactEmitter {
       path: `${firstLevel}/index.ts`,
       contents:
         cs.map((p) => `export { default as ${p.comp} } from "./${p.comp}";`).join("\n") + "\n",
+    }),
+
+    // Not re-exported from the index: a lookup table for the interactive
+    // helpers. Named imports in a plain object literal keep it tree-shakeable
+    // (a namespace import would pin every province into the shared chunk).
+    provincesRegistry: (cs) => ({
+      path: `${firstLevel}/registry.ts`,
+      contents: `import type React from "react";
+${cs.map((p) => `import ${p.comp} from "./${p.comp}";`).join("\n")}
+
+/** Every first-level component, keyed by its name. */
+export const PROVINCE_COMPONENTS = {
+${cs.map((p) => `  ${p.comp},`).join("\n")}
+} as const satisfies Record<
+  string,
+  React.MemoExoticComponent<
+    React.ForwardRefExoticComponent<React.SVGProps<SVGPathElement> & React.RefAttributes<SVGPathElement>>
+  >
+>;
+`,
     }),
 
     nationalMap: (cs) => {
@@ -320,5 +353,106 @@ export default ${bi?.mapName};
         `\n/** viewBox of the bicontinental map; use it for hand-composed \`<svg>\`s. */\n` +
         `export const BICONTINENTAL_VIEWBOX = "${viewBox}";\n`,
     }),
+
+    jurisdictions: () => {
+      const rows = Object.entries(config.jurisdictions)
+        .map(([code, j]) => ({ code, ...j, comp: j.comp.normalize("NFC") }))
+        .sort((a, b) => (a.comp < b.comp ? -1 : a.comp > b.comp ? 1 : 0))
+        .map(
+          (j) =>
+            `  ${j.comp}: { name: ${q(j.name)}, iso: ${q(j.iso)}, indec: ${q(j.code)}, ` +
+            `slug: ${q(j.slug)}, aliases: [${(j.aliases ?? []).map(q).join(", ")}] },`,
+        )
+        .join("\n");
+      return {
+        path: JURISDICTIONS_FILE,
+        contents: `/** Identifiers of a first-level jurisdiction, keyed by its component name. */
+export interface JurisdictionInfo {
+  /** Display name. */
+  readonly name: string;
+  /** ISO 3166-2 code. */
+  readonly iso: string;
+  /** Official statistical code (INDEC), as a 2-digit string. */
+  readonly indec: string;
+  /** Slug of its second-level subpath (\`${secondLevel}/<slug>\`). */
+  readonly slug: string;
+  /** Other names it goes by in real datasets. */
+  readonly aliases: readonly string[];
+}
+
+/** Every first-level jurisdiction, keyed by the component name the package exports. */
+export const JURISDICCIONES = {
+${rows}
+} as const satisfies Record<string, JurisdictionInfo>;
+
+/** Component name of a first-level jurisdiction (\`"BuenosAires"\`, \`"Córdoba"\`, …). */
+export type ProvinceKey = keyof typeof JURISDICCIONES;
+`,
+      };
+    },
+
+    geoData: ({ viewSize: size, mercator, provinces, departments }) => {
+      const placement = (p: { centroid: Point; labelPoint: Point; bbox: readonly number[] }) =>
+        `centroid: ${pt(p.centroid)}, labelPoint: ${pt(p.labelPoint)}, bbox: [${p.bbox.join(", ")}]`;
+      const provs = provinces
+        .map((p) => `  ${p.comp}: {\n    ${placement(p)},\n    d: \`${p.d}\`,\n  },`)
+        .join("\n");
+      const deps = departments
+        .map(
+          (d) =>
+            `  ${q(d.id)}: { name: ${q(d.name)}, province: ${q(d.province)}, ${placement(d)} },`,
+        )
+        .join("\n");
+      return {
+        path: GEO_DATA_FILE,
+        contents: `import type { ProvinceKey } from "../${JURISDICTIONS_FILE.replace(/\.ts$/, "")}";
+
+/** Side of the square viewBox every first-level region is projected into. */
+export const VIEW_SIZE = ${size};
+
+/**
+ * The shared Mercator fit: \`x = tx + k·λ\`, \`y = ty − k·ln tan(π/4 + φ/2)\`
+ * (λ, φ in radians). Use \`project\` / \`invert\` rather than these directly.
+ */
+export const MERCATOR = {
+  scale: ${mercator.scale},
+  translate: [${mercator.translate[0]}, ${mercator.translate[1]}],
+} as const;
+
+/** Where a region sits on the map, in viewBox units. */
+export interface RegionPlacement {
+  /** Area-weighted centroid. Can fall outside a concave or multi-part region. */
+  readonly centroid: readonly [number, number];
+  /** Interior point farthest from the edges of the largest part: use it for labels. */
+  readonly labelPoint: readonly [number, number];
+  /** Bounding box \`[x0, y0, x1, y1]\`. */
+  readonly bbox: readonly [number, number, number, number];
+}
+
+/** Geometry of a first-level region: its placement plus the SVG path. */
+export interface ProvinceGeometry extends RegionPlacement {
+  /** SVG path data, the same the component renders. */
+  readonly d: string;
+}
+
+/** Placement of a second-level region (paths ship in each province's subpath). */
+export interface DepartmentPlacement extends RegionPlacement {
+  readonly name: string;
+  /** Component name of the province it belongs to. */
+  readonly province: ProvinceKey;
+}
+
+/** Geometry of every first-level region, keyed by component name. */
+export const PROVINCE_GEOMETRY: Readonly<Record<ProvinceKey, ProvinceGeometry>> = {
+${provs}
+};
+
+/** Placement of every second-level region, keyed by its official code. */
+export const DEPARTMENT_PLACEMENT: Readonly<Record<string, DepartmentPlacement>> = {
+${deps}
+};
+`,
+      };
+    },
   };
 }

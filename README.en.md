@@ -92,6 +92,31 @@ See [`examples/`](./examples) for runnable demos (basic, choropleth, data +
 tooltip, AMBA inset, barrios, bicontinental, zoom/pan, drill-down, …):
 `cd examples && npm install && npm run dev`.
 
+### Choropleth in one element: `<ChoroplethMap>`
+
+If your data comes from a CSV or an API, it is most likely keyed by ISO code,
+INDEC code or a plain name without accents — not by component name.
+`<ChoroplethMap>` accepts any of those keys and builds the map, scale, legend
+and tooltip:
+
+```tsx
+import { ChoroplethMap } from "argentina-map-react/interactive";
+
+<ChoroplethMap
+  data={{ "AR-B": 17.6, Cordoba: 4.0, CABA: 3.1, "50": 2.0 }}
+  steps={4}
+  legend="Population (M)"
+  tooltip={(r) => `${r.name}: ${r.value ?? "n/a"}`}
+  onRegionClick={(r) => console.log(r.key, r.iso, r.indec)}
+/>;
+```
+
+It takes the same options as `useChoropleth` (`colors`, `steps`, `domain`,
+`unknownColor`, `format`) or a prebuilt `scale`, plus `regionProps` to
+customize each region. With `onRegionClick` the regions are keyboard-operable
+and announce their value. For full control, keep composing the provinces by
+hand as above.
+
 ### Interactive helpers: data + tooltip + legend (opt-in)
 
 So you don't hand-write the boilerplate, the `argentina-map-react/interactive`
@@ -213,6 +238,7 @@ don't import it, it adds nothing to the base bundle.
 
 | Export | Kind | What it does |
 |---|---|---|
+| `<ChoroplethMap data …>` | component | National choropleth in one element; `data` keyed any way (ISO, INDEC, name). |
 | `useChoropleth(opts)` | hook | Memoized `value → color` scale; exposes `domain`, `bins`, `gradientCss`. |
 | `createChoropleth(opts)` | pure fn | Same without React (SSR / tests). `DEFAULT_PALETTE` is the default palette. |
 | `<Legend scale title variant />` | component | Discrete swatches or a gradient bar, automatic. |
@@ -228,6 +254,67 @@ don't import it, it adds nothing to the base bundle.
 | `usePrefersReducedMotion()` | hook | `true` when the OS asks for reduced motion (the package's own animations honor it). |
 | `parseHex`, `toHex`, `mix`, `samplePalette` | color utils | Pure helpers used by the choropleth. |
 | `transformToMatrix`, `zoomAround`, `panBy`, `clampScale`, `IDENTITY_TRANSFORM` | zoom utils | Pure pan/zoom math (testable without the DOM). |
+
+### Geometry and standard keys (`argentina-map-react/geo`)
+
+Plain data, no React, no dependencies: it works in Server Components, in Node
+and for drawing with canvas or another framework.
+
+**Standard keys.** `resolveProvince` maps any common way of naming a
+jurisdiction to its component name: `"Córdoba"`, `"Cordoba"`, `"CÓRDOBA"`,
+`"cordoba"` (slug), `"AR-X"` (ISO 3166-2), `"14"` or `14` (INDEC) and aliases
+such as `"CABA"` or `"Capital Federal"`. `keyData` / `keyRows` re-key a whole
+dataset:
+
+```tsx
+import { keyRows, resolveProvince, JURISDICCIONES } from "argentina-map-react/geo";
+
+resolveProvince("AR-X"); // "Córdoba"
+JURISDICCIONES.Córdoba; // { name, iso: "AR-X", indec: "14", slug: "cordoba", aliases }
+
+// CSV rows → { BuenosAires: 17.6, Mendoza: 2 }
+const rows = [{ iso: "AR-B", value: "17.6" }, { iso: "AR-M", value: "2" }];
+const data = keyRows(rows, (r) => r.iso, (r) => Number(r.value));
+```
+
+**Markers and labels.** `project([lon, lat])` uses the same projection as the
+components, so whatever you draw lands in place (departments and barrios share
+it too; the bicontinental map has its own). `PROVINCE_GEOMETRY` holds, per
+province, the path `d`, the `centroid`, a `labelPoint` that always falls inside
+(Tierra del Fuego's centroid, pulled by the Malvinas, falls in the sea) and the
+`bbox`; `DEPARTMENT_PLACEMENT` holds the same, without paths, for the 528
+departments (by INDEC code).
+
+```tsx
+import { project, PROVINCE_GEOMETRY, PROVINCE_KEYS } from "argentina-map-react/geo";
+
+const [x, y] = project([-64.18, -31.42]); // Córdoba city
+
+<svg viewBox="0 0 1000 1000">
+  {Object.entries(provinces).map(([name, Province]) => (
+    <Province key={name} fill="#e2e8f0" stroke="#fff" />
+  ))}
+  {PROVINCE_KEYS.map((k) => (
+    <text key={k} x={PROVINCE_GEOMETRY[k].labelPoint[0]} y={PROVINCE_GEOMETRY[k].labelPoint[1]}>
+      {k}
+    </text>
+  ))}
+  <circle cx={x} cy={y} r={6} fill="crimson" />
+</svg>;
+```
+
+| Export | What it does |
+|---|---|
+| `project([lon, lat])`, `invert([x, y])` | Lon/lat ↔ national-map units (`0 0 1000 1000`). |
+| `viewBoxOf(keys, padding?)` | A `viewBox` framing a set of provinces. |
+| `resolveProvince(key)`, `getJurisdiction(key)` | Any key → component name / identifiers. |
+| `keyData(record, opts?)`, `keyRows(rows, getKey, getValue, opts?)` | Re-key a dataset; `onUnknown` reports keys that match nothing. |
+| `JURISDICCIONES`, `PROVINCE_KEYS`, type `ProvinceKey` | Name, ISO, INDEC, slug and aliases of the 24. |
+| `PROVINCE_GEOMETRY`, `DEPARTMENT_PLACEMENT` | Path, centroid, label point and bbox per region. |
+| `MERCATOR`, `VIEW_SIZE` | Parameters of the shared projection. |
+
+`PROVINCE_GEOMETRY` includes the paths (~360 KB uncompressed): import this
+subpath only when you need it.
 
 ### Departments & partidos (subpath imports)
 
@@ -416,6 +503,11 @@ manages `left`/`top` itself (use `offset`, not `style.left`).
 - **`argentina-map-react/interactive`** (opt-in, zero-dependency): choropleth +
   legend, tooltip, zoom/pan, lazy drill-down to departments, AMBA / CABA insets
   and per-jurisdiction data. See the [reference](#reference--argentina-map-reactinteractive).
+- **`argentina-map-react/geo`** (plain data, no React): projection
+  (`project` / `invert`), centroids, label points and bboxes, and ISO / INDEC /
+  name key resolution. See [Geometry and standard keys](#geometry-and-standard-keys-argentina-map-reactgeo).
+- **Server Components:** the province components and `geo` render on the
+  server; `interactive` (hooks and handlers) ships marked `"use client"`.
 
 Every level is projected with the same `d3-geo` projection, so barrios and
 departments align pixel-for-pixel with the provinces and the national map.

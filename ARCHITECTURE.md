@@ -92,7 +92,10 @@ The `in1.slice(0, 2)` that derives a province from a department now lives behind
 
 - **Generated components** (`src/provincias/`, `src/departamentos/`,
   `src/barrios/`, `src/bicontinental/`, `recuadros.ts`, `MapaArgentina.tsx`,
-  `ProvinceBase.tsx`) are memoized `<path>` wrappers. They
+  `ProvinceBase.tsx`) are memoized `<path>` wrappers.
+  `src/provincias/registry.ts` maps every province name to its component for
+  the interactive helpers; it uses named imports in a plain object (never a
+  namespace import) so bundlers can still drop unused provinces. They
   are owned by the generator and are git-tracked but never hand-edited (ESLint
   and the CI drift check both ignore / guard them; every file — including
   `ProvinceBase.tsx` — is rewritten on each `generate` run, so the emitter
@@ -102,7 +105,17 @@ The `in1.slice(0, 2)` that derives a province from a department now lives behind
 - **Interactive helpers** (`src/interactive/`) follow logic-in-hooks,
   view-in-components: `useChoropleth` / `useTooltip` hold the logic, `<Legend>` /
   `<Tooltip>` are the views. Zero runtime dependencies, shipped under a subpath
-  so the base package stays dependency-free.
+  so the base package stays dependency-free. The built entry starts with
+  `"use client"` (prepended by `tsup.config.ts`; esbuild drops module
+  directives), so React Server Components treat the subpath as a client
+  boundary while the province components keep rendering on the server.
+- **Geometry as data** (`src/geo/`, the `geo` subpath) has no React at all.
+  The generator emits two data modules: `src/jurisdicciones.ts` (component
+  name → name, ISO 3166-2, INDEC code, slug, aliases) and `src/geo/data.ts`
+  (the Mercator fit's constants plus each region's path, centroid, label point
+  and bbox). Hand-written code beside them turns that into `project` /
+  `invert` and the key resolver (`resolveProvince`, `keyData`) that lets a
+  dataset keyed by ISO code or by plain names drive the components.
 
 We intentionally do **not** apply ports/adapters, repositories or aggregates to
 the runtime — those would be ceremony over pure functions.
@@ -159,4 +172,6 @@ Aligning names across data, code and docs:
 | **Recuadro (inset)** | A window of the national map magnified in place. Windows are configured as lon/lat boxes (`CountryConfig.insets`) and emitted projected in `src/recuadros.ts`. |
 | **Bicontinental** | The full-territory map. Its own transverse Mercator (it must reach the pole at a uniform scale), hence its own set of paths under `src/bicontinental/`; it does not align with the shared projection. |
 | **Adaptive precision** | Path decimals chosen per feature from its projected size, raised for anything an inset can magnify. |
-| **Choropleth** | A map shaded by a data value per region (`useChoropleth`). |
+| **Choropleth** | A map shaded by a data value per region (`useChoropleth`, `<ChoroplethMap>`). |
+| **Placement** | Where a region sits once projected: `centroid` (area-weighted, can fall outside), `labelPoint` (pole of inaccessibility of the largest part, always inside) and `bbox`. Computed by `scripts/geometry/placement.ts`. |
+| **Key resolution** | Mapping any common name or code of a jurisdiction (ISO 3166-2, INDEC, name with or without accents, alias) to its component name (`resolveProvince`). |

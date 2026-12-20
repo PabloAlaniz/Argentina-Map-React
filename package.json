@@ -59,6 +59,16 @@
         "default": "./dist/interactive/index.cjs"
       }
     },
+    "./geo": {
+      "import": {
+        "types": "./dist/geo/index.d.ts",
+        "default": "./dist/geo/index.js"
+      },
+      "require": {
+        "types": "./dist/geo/index.d.cts",
+        "default": "./dist/geo/index.cjs"
+      }
+    },
     "./bicontinental": {
       "import": {
         "types": "./dist/bicontinental/index.d.ts",

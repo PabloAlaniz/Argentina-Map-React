@@ -6,6 +6,7 @@
 import {
   buildBicontinental,
   buildDepartments,
+  buildGeo,
   buildInsets,
   buildNeighborhoods,
   buildProvinces,
@@ -65,6 +66,7 @@ export function generateComponents(
   sink.write(emit.provinceBase());
   for (const p of provinces) sink.write(emit.province(p));
   sink.write(emit.provincesIndex(provinces));
+  sink.write(emit.provincesRegistry(provinces));
   sink.write(emit.nationalMap(provinces));
 
   // Second level: one folder per province (only when departments are provided).
@@ -80,6 +82,11 @@ export function generateComponents(
       departments += prov.departments.length;
     }
   }
+
+  // Identifier table (ISO / INDEC / slug / aliases) and the geometry dataset
+  // behind the \`geo\` subpath: projection constants + per-region placement.
+  sink.write(emit.jurisdictions());
+  sink.write(emit.geoData(buildGeo(provFc, deptFc, config)));
 
   // Inset windows (AMBA, CABA) in the shared national projection.
   sink.write(emit.insets(buildInsets(provFc, config)));

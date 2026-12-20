@@ -16,6 +16,8 @@ export default tseslint.config(
       "src/barrios/**",
       "src/bicontinental/**",
       "src/recuadros.ts",
+      "src/jurisdicciones.ts",
+      "src/geo/data.ts",
       "src/MapaArgentina.tsx",
       "src/ProvinceBase.tsx",
     ],
