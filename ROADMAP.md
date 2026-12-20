@@ -106,7 +106,7 @@ data-driven). Patrones que se repiten y que acá todavía no tenemos:
 | Escalas quantile / threshold / divergentes | ✅ `method`, `thresholds`, `midpoint`, categórica, `PALETTES` (Sprint 2) |
 | Bordes internos como malla única | ✅ `borders` + `nonScalingStroke` (Sprint 2) |
 | Etiquetas y callouts para regiones chicas | ✅ `<Labels>` (Sprint 2) |
-| Selección single / multi con ARIA (radio / checkbox) | Solo `onClick` |
+| Selección single / multi con ARIA (radio / checkbox) | ✅ `selectionMode` (Sprint 3) |
 | Grilla de celdas iguales (tile map) como alternativa al mapa | ✅ `argentina-map-react/grilla` (Sprint 2) |
 
 ### Sprint 1 — Interoperabilidad: datos primero, render después ✅
@@ -126,7 +126,7 @@ data-driven). Patrones que se repiten y que acá todavía no tenemos:
 - Pendiente para más adelante: `project` para el mapa bicontinental (tiene su
   propia proyección) y paths de departamentos dentro de `geo`.
 
-### Sprint 2 — Visualización estadística correcta
+### Sprint 2 — Visualización estadística correcta ✅
 - [x] **Proyección equiárea opcional** (cónica) para choropleths; el set
       Mercator queda como default. Decidido: las dos cosas, un subpath
       (`equiarea`) que exporta un set, y la prop `set` para usarlo.
@@ -143,19 +143,24 @@ data-driven). Patrones que se repiten y que acá todavía no tenemos:
   sola (~15 KB para Salta; hasta ~43 KB Tierra del Fuego), y el smoke test del paquete fija presupuestos por import
   (adelanto del presupuesto de bundle del Sprint 3).
 
-### Sprint 3 — Selección, accesibilidad avanzada y DX
-- [ ] **Selección controlada:** `selectionMode="single" | "multiple"`,
+### Sprint 3 — Selección, accesibilidad avanzada y DX ✅
+- [x] **Selección controlada:** `selectionMode="single" | "multiple"`,
       `selected` / `onSelectionChange`, roving tabindex y flechas (patrones
       WAI-ARIA radio / checkbox). Caso de uso: formularios.
-- [ ] **Alternativa textual:** tabla de datos accesible generada del mismo
+- [x] **Alternativa textual:** tabla de datos accesible generada del mismo
       `data` + resumen vía `aria-describedby`.
-- [ ] **`findRegion([lon, lat])`** (punto-en-polígono, lazy).
-- [ ] **Presupuesto de bundle** por entry point como gate de CI.
-- [ ] **Docs:** playground con tabla de props, recetas (Next, Vite, Remix),
+- [x] **`findRegion([lon, lat])`** (punto-en-polígono, lazy).
+- [x] **Presupuesto de bundle** por entry point como gate de CI (`npm run size`,
+      `size-budget.json`, tabla en el resumen del job).
+- [x] **Docs:** playground con tabla de props, recetas (Next, Vite, Remix),
       plantillas listas para abrir online.
-- [ ] **Versionado de datos:** `DATA_VERSION` + fecha de fuente + changelog de límites.
+- [x] **Versionado de datos:** `DATA_VERSION` + fecha de fuente + changelog de límites.
 - **Criterio:** selector de provincias accesible por teclado pasando axe, y
   tamaño de cada entry point visible en CI.
+  ✅ Tarjeta "Selector de provincias (formulario)" del demo (axe sin
+  violaciones en los tests) y paso "Bundle size per entry point" en CI.
+  Recetas: Next, Vite y React Router / Remix en el README; plantillas Vite y
+  Next en `templates/`.
 
 ---
 

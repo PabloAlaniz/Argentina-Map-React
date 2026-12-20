@@ -62,11 +62,12 @@ package smoke test scans the published files. See
 |---|---|
 | Install deps | `npm install` |
 | Regenerate `src/` from `data/source/` | `npm run generate` |
-| Re-fetch + simplify IGN data (needs network; cached) | `npm run data:fetch` |
+| Re-fetch + simplify IGN data (needs network; cached) | `npm run data:fetch` (then add the new `DATA_VERSION` to `DATA_CHANGELOG.md`) |
 | Lint | `npm run lint` |
 | Typecheck (`src` + `scripts` + `tests`) | `npm run typecheck` |
 | Run tests | `npm test` (or `npm run test:watch`) |
 | Build the package | `npm run build` |
+| Bundle size per entry point (after build) | `npm run size` (`-- --update` rewrites `size-budget.json`) |
 | Run the live demo | `cd examples && npm install && npm run dev` |
 
 ## Quality gates
@@ -99,9 +100,10 @@ scripts/      the generator, in clean layers (see ARCHITECTURE.md)
   application/  build + the generate use case
   config/       per-country CountryConfig (argentina.ts)
   generate.ts   composition root / CLI
-src/          the published package (generated components, incl. equiarea/ and
-              grilla/, + interactive/ + geo/)
-data/source/  committed, simplified IGN TopoJSON
+src/          the published package (generated components, incl. equiarea/,
+              grilla/ and data-version.ts, + interactive/ + geo/)
+data/source/  committed, simplified IGN TopoJSON + manifest.json (provenance)
+templates/    starter projects (Vite, Next.js) to open online
 tests/        Vitest tests
 examples/     the live demo
 ```

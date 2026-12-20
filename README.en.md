@@ -119,6 +119,79 @@ match no jurisdiction. Any other prop goes to the `<svg>` (`className`,
 and announce their value. For full control, keep composing the provinces by
 hand as above.
 
+#### `<ChoroplethMap>` props
+
+| Prop | Type | Default | What it does |
+|---|---|---|---|
+| `data` | `Record<string, number \| string \| null>` | — | One value per jurisdiction, keyed any way `resolveProvince` understands. Numbers → numeric scale; text → categorical. |
+| `set` | `RegionSet` | `MERCATOR_SET` | Layout: `MERCATOR_SET`, `EQUIAREA_SET` or `GRILLA_SET`. |
+| `colors` | `readonly string[]` | `PALETTES.blues` (numeric) / `PALETTES.okabeIto` (categorical) | Palette (see `PALETTES`). |
+| `steps` | `number` | — | Number of classes; without `steps`, a continuous scale. |
+| `method` | `"equal" \| "quantile"` | `"equal"` | Class breaks: equal intervals or quantiles. |
+| `thresholds` | `readonly number[]` | — | Your own breaks; override `steps` / `method`. |
+| `midpoint` | `number` | — | Diverging scale: this value gets the middle color. |
+| `domain` | `[min, max]` | min / max of `data` | Fixed scale range. |
+| `scale` | `ColorScale \| CategoryScale` | — | A prebuilt scale; ignores the options above. |
+| `format` | `(n) => string` | — | Number format in the legend, tooltip, summary and table. |
+| `unknownColor` | `string` | light gray | Fill without data. |
+| `noDataPattern` | `boolean` | `false` | Hatch regions without data. |
+| `noDataLabel` | `ReactNode` | `"Sin dato"` | Label of the no-data swatch and table cells. |
+| `borders` | `string` | — | Border mesh (`PROVINCE_BORDERS`, `EQUIAREA_BORDERS`). |
+| `borderColor` / `borderWidth` | `string` / `number` | `#fff` / — | Border color and width. |
+| `legend` | `boolean \| ReactNode` | — | Legend under the map; a node is its title. |
+| `tooltip` | `(region) => ReactNode` | — | Tooltip content. |
+| `onRegionClick` | `(region, event) => void` | — | Click (and Enter / Space) on a region. |
+| `selectionMode` | `"single" \| "multiple"` | — | Turns the map into a selector (radio / checkbox). |
+| `selected` / `defaultSelected` | `readonly ProvinceKey[]` | — | Controlled / initial selection. |
+| `onSelectionChange` | `(keys) => void` | — | New selection. |
+| `selectedColor` | `string` | `#0f172a` | Outline of selected regions. |
+| `name` | `string` | — | Form field: one `<input type="hidden">` per selected region (ISO value). |
+| `summary` | `boolean \| string` | `true` | Hidden summary linked with `aria-describedby`. |
+| `table` | `"visible" \| "hidden"` | — | The data as a table; `"hidden"` for screen readers only. |
+| `regionProps` | `(region) => props` | — | Extra props per region. |
+| `onUnknownKey` | `(key) => void` | — | `data` keys that match no jurisdiction. |
+| `children` | `ReactNode` | — | Drawn on top: `<Labels>`, `<Bubbles>`, `<Marker>`. |
+
+Everything else goes to the `<svg>` (`className`, `aria-label`, `style`…).
+
+### Province selector and text alternative
+
+With `selectionMode` the map is a form control: `"single"` works as a radio
+group and `"multiple"` as checkboxes. There is a single Tab stop; arrow keys
+move to the neighbouring province in that direction (in `"single"` they also
+select it), Space or Enter selects (in `"multiple"`, also deselects), Home / End jump to the first / last by name. With
+`name` the selection travels in the `<form>` as ISO codes:
+
+```tsx
+import { useState } from "react";
+import { ChoroplethMap, Labels } from "argentina-map-react/interactive";
+import type { ProvinceKey } from "argentina-map-react/geo";
+
+function SearchForm() {
+  const [picked, setPicked] = useState<ProvinceKey[]>([]);
+  return (
+    <form action="/search">
+      <ChoroplethMap
+        data={{}}
+        selectionMode="multiple"
+        selected={picked}
+        onSelectionChange={setPicked}
+        name="provincias"
+      >
+        <Labels />
+      </ChoroplethMap>
+      <button>Search</button>
+    </form>
+  );
+}
+```
+
+Color alone is not enough to read a map. Every `<ChoroplethMap>` carries a
+**summary**, hidden on screen and linked with `aria-describedby` ("Datos para
+22 de 24 jurisdicciones. Máximo: Buenos Aires (17,6). Mínimo: …"); `summary`
+replaces or removes it. `table` adds **the data as a table**, visible or
+hidden (`"hidden"`), and `<DataTable data>` builds one on its own.
+
 ### Equal-area, grid and overlays
 
 **Mercator inflates Patagonia.** In a choropleth the eye reads area: Santa Cruz
@@ -322,6 +395,8 @@ don't import it, it adds nothing to the base bundle.
 | `useTooltip<T>()` | hook | `{ state, bind(content), show, move, hide }` — follows the cursor. |
 | `<Tooltip state>` | component | Portal tooltip; accepts a node or a render-prop. |
 | `<MapContainer viewBox minScale maxScale nonScalingStroke>` | component | SVG with drag-pan, wheel-zoom and double-click reset; `nonScalingStroke` keeps border width as you zoom. |
+| `<DataTable data>`, `describeData(keyed)` | a11y | The data as an accessible table and as a text summary. |
+| `useRegionSelection(opts)`, `neighborInDirection(points, from, dir)` | selection | The selection state behind `<ChoroplethMap selectionMode>` and its arrow-key navigation, for hand-composed maps. |
 | `<Labels set text>`, `<Bubbles data>`, `<Marker at>` | components | Labels (with callouts), proportional symbols and lon/lat points; they take the enclosing map's layout. |
 | `MERCATOR_SET`, `MERCATOR_LAYOUT`, `useRegionSet`, `useRegionLayout`, `RegionSetContext` | sets | The Mercator layout (with and without components) and how to read the current map's. |
 | `createCategoryScale(opts)`, `useCategoryScale(opts)` | scale | `category → color`, with `entries` for the legend. |
@@ -410,6 +485,8 @@ const [x, y] = project([-64.18, -31.42]); // Córdoba city
 | `PROVINCE_LABEL_POINTS`, `PROVINCE_CALLOUTS` | Label and callout points, without the paths. |
 | `PROVINCE_BORDERS` | Interior boundaries as one mesh (~75 KB, ~30 KB gzip). |
 | `conicProject`, `conicInvert`, type `ConicParams` | The conic equal-area projection, dependency-free. |
+| `findRegion([lon, lat])`, `findRegionAt([x, y])` | The jurisdiction at a point: geolocation, canvas clicks. Covers the national map's frame (the continental American sector and the Islas Malvinas); outside it (Georgias del Sur, Sandwich del Sur, Antártida Argentina) it returns `null` because those points are off this map, not because they are outside Tierra del Fuego, Antártida e Islas del Atlántico Sur. The paths are parsed on the first call only. |
+| `DATA_VERSION`, `DATA_SOURCES` | Version of the boundaries (`<date>+<digest>`) and their sources; changes in [`DATA_CHANGELOG.md`](./DATA_CHANGELOG.md). |
 
 `PROVINCE_GEOMETRY` includes the paths: ~285 KB uncompressed (~90 KB gzip).
 `DEPARTMENT_PLACEMENT` is ~70 KB (~20 KB gzip), and the rest (`project`,
@@ -574,6 +651,26 @@ const { MapaArgentinaBicontinental, BICONTINENTAL_VIEWBOX, ...regions } = BI;
 Don't mix these components with the main entry's or with `<Recuadro>`: they are
 two different projections and do not line up.
 
+## Recipes
+
+**Templates ready to open online** in [`templates/`](./templates): Vite and
+Next.js, with StackBlitz and CodeSandbox (they require `argentina-map-react` ≥ 2.1.0).
+
+- **Next.js (App Router).** The generated maps and `geo` render in Server
+  Components without shipping JavaScript. `interactive` carries `"use client"`:
+  it can be used from a Server Component as long as every prop is serializable:
+  no `format`, `tooltip`, `regionProps`, `scale`, `set` (sets carry
+  components) or handlers (`onRegionClick`, `onSelectionChange`,
+  `onUnknownKey`). For `EQUIAREA_SET` / `GRILLA_SET`, a custom scale or
+  controlled selection, write your own component with `"use client"` on top.
+- **Vite / Create React App / any bundler.** Nothing to configure: the package
+  is ESM + CJS with `sideEffects: false`.
+- **React Router (framework mode) / Remix.** Same as Next: the components SSR
+  as-is; handlers go in client components.
+- **Without React.** `argentina-map-react/geo` has the paths
+  (`PROVINCE_GEOMETRY`), the projection and `findRegion`: use it for canvas,
+  another framework or Node.
+
 ## Migrating v1 → v2
 
 v2 fixes the generated markup; if you relied on the old attributes as
@@ -615,6 +712,11 @@ manages `left`/`top` itself (use `offset`, not `style.left`).
 - **`argentina-map-react/geo`** (plain data, no React): projection
   (`project` / `invert`), centroids, label points and bboxes, and ISO / INDEC /
   name key resolution. See [Geometry and standard keys](#geometry-and-standard-keys-argentina-map-reactgeo).
+- **Accessible selector**: `<ChoroplethMap selectionMode>` works as radios or
+  checkboxes, by keyboard and inside a `<form>`; every map carries a text
+  summary and, if you want, the data as a table.
+- **Versioned data**: `DATA_VERSION` identifies each build's boundaries and
+  [`DATA_CHANGELOG.md`](./DATA_CHANGELOG.md) says what changed.
 - **Server Components:** the generated components (provinces, departments,
   barrios, bicontinental) can render as Server Components (without handlers
   such as `onClick`), and `geo` can be imported from server code;
@@ -634,6 +736,7 @@ structure and layering rules live in [`ARCHITECTURE.md`](./ARCHITECTURE.md).
 npm install
 npm run data:fetch  # (optional) re-download + simplify IGN and GCBA data into data/source/
 npm run generate    # regenerate src/ from data/source (scripts/generate.ts)
+npm run size        # (after build) size of each entry point vs. size-budget.json
 npm test            # vitest
 npm run build       # bundle ESM + CJS + types into dist/
 ```

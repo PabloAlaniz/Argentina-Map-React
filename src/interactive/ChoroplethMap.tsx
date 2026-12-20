@@ -252,7 +252,7 @@ export function ChoroplethMap({
     if (next) moveTo(next);
   };
   const summaryText =
-    typeof summary === "string" ? summary : summary ? describeData(keyed, { format: fmt }) : null;
+    typeof summary === "string" ? summary : summary ? describeData(keyed, { format }) : null;
 
   return (
     <RegionSetContext.Provider value={set}>
@@ -397,7 +397,7 @@ export function ChoroplethMap({
       {table && (
         <DataTable
           data={data}
-          format={fmt}
+          format={format}
           noDataLabel={noDataLabel}
           visibility={table}
           caption={typeof legend === "string" ? legend : set.label}

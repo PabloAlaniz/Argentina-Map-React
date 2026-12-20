@@ -78,9 +78,10 @@ export function findRegionAt(point: readonly [number, number]): ProvinceKey | nu
  * The jurisdiction a `[lon, lat]` falls in, or `null`: geolocation, a GPS
  * fix, an address you geocoded. Tested against the same simplified paths the
  * map draws, so a point within a few hundred metres of a boundary can land on
- * either side. Covers the national frame (the American continental sector and
- * the Islas Malvinas); points in the Antártida Argentina or the Islas del
- * Atlántico Sur outside it return `null`.
+ * either side. Covers the national map's frame (the American continental
+ * sector and the Islas Malvinas); points outside that frame (Georgias del Sur,
+ * Sandwich del Sur, Antártida Argentina, all part of Tierra del Fuego,
+ * Antártida e Islas del Atlántico Sur) return `null`: they are off this map.
  *
  * ```ts
  * findRegion([-64.18, -31.42]); // "Córdoba"

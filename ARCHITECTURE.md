@@ -54,7 +54,10 @@ What each layer is allowed to know:
 - **`geometry/`**, **`emit/`** — pure functions (d3-geo as deterministic math,
   string templating). No I/O, directly importable.
 - **`io/`** — the **ports** (`BoundarySource`, `FileSink`) and their adapters.
-  This is the only layer that touches the filesystem.
+  This is the only layer that touches the filesystem. `BoundarySource` also
+  answers `provenance()`: `data/source/manifest.json` (date and sources,
+  written by `data:fetch`) plus a SHA-256 digest of the committed TopoJSON,
+  which the emitter turns into `src/data-version.ts` (`DATA_VERSION`).
 - **`application/`** — the use case. Depends on **ports**, never on concrete
   adapters, so it runs identically against disk or memory.
 - **`config/`** — per-country data (`CountryConfig`). See OCP below.
@@ -136,6 +139,14 @@ The `in1.slice(0, 2)` that derives a province from a department now lives behind
   carries no components. `scripts/smoke-test-package.mjs` bundles single
   imports with esbuild and fails if they exceed a size budget.
 
+- **Selection and text alternatives** live in `interactive/` next to the
+  map: `useRegionSelection` (controlled / uncontrolled state),
+  `neighborInDirection` (spatial arrow keys over a layout's label points, so
+  they work the same on every set) and `DataTable` / `describeData`.
+  `<ChoroplethMap selectionMode>` maps them onto WAI-ARIA radio / checkbox
+  semantics with a roving tabindex; `findRegion` (in `geo`) parses the paths
+  lazily, on its first call.
+
 We intentionally do **not** apply ports/adapters, repositories or aggregates to
 the runtime — those would be ceremony over pure functions.
 
@@ -173,6 +184,8 @@ and the npm publish workflow calls before releasing:
 - **Package smoke test** — installs the packed tarball in a throwaway project
   and loads every entry point in ESM and CJS (`scripts/smoke-test-package.mjs`);
   it also checks the `"use client"` directive and per-import size budgets.
+- `npm run size` — every entry point bundled whole (minified, React external)
+  and gzipped against `size-budget.json`; the table goes to the CI job summary.
 - `npm audit` — known advisories in the root and the demo.
 
 ## Glossary (ubiquitous language)
@@ -194,6 +207,8 @@ Aligning names across data, code and docs:
 | **Equal-area projection** | A projection that keeps relative areas (`equiarea/`: conic, standard parallels from config). The right base for a choropleth; Mercator stays the default. |
 | **Tile grid** | One equal cell per jurisdiction, roughly in place (`grilla/`, cells from `CountryConfig.tileGrid`). Not a projection: no `project`. |
 | **Border mesh** | Interior boundaries as one path, each shared edge once and no coastline (`PROVINCE_BORDERS`, `EQUIAREA_BORDERS`), so strokes don't double. |
+| **Data version** | `DATA_VERSION` = `<download date>+<digest of data/source/>`. Same version, same boundaries; changes are logged in `DATA_CHANGELOG.md` (a test keeps its top entry in sync). |
+| **Roving tabindex** | One region of a selector map is in the tab order; arrow keys move focus (and that single tab stop) between regions. |
 | **Callout** | A label drawn outside a region too small to hold it, joined by a leader line (`CountryConfig.callouts`; CABA). |
 | **Adaptive precision** | Path decimals chosen per feature from its projected size, raised for anything an inset can magnify. |
 | **Choropleth** | A map shaded by a data value per region (`useChoropleth`, `<ChoroplethMap>`). |

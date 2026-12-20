@@ -1,7 +1,9 @@
 # Plantillas / Templates
 
-Proyectos mínimos que usan `argentina-map-react` desde npm. Abrilos online o
-copiá la carpeta. / Minimal projects using `argentina-map-react` from npm.
+Proyectos mínimos que usan `argentina-map-react` desde npm (≥ 2.1.0, la
+primera versión con estas APIs). Abrilos online o
+copiá la carpeta. / Minimal projects using `argentina-map-react` from npm (≥ 2.1.0, the first
+version with these APIs).
 Open them online or copy the folder.
 
 | Plantilla | Qué muestra | Abrir online |
