@@ -1,6 +1,6 @@
 {
   "name": "argentina-map-react",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Interactive map of Argentina as modular React/TypeScript components — provinces, departments/partidos and CABA barrios, bicontinental map and AMBA insets, fully stylable, clickable and hoverable. Pure SVG, official IGN boundaries with the Islas Malvinas in every map, no heavy mapping libraries.",
   "keywords": [
     "argentina",
