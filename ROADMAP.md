@@ -1,6 +1,6 @@
 # ROADMAP - Argentina Map React
 
-Prioridades y próximos pasos. Última actualización: 2026-06-09.
+Prioridades y próximos pasos. Última actualización: 2026-12-20.
 
 ---
 
@@ -90,6 +90,65 @@ Prioridades y próximos pasos. Última actualización: 2026-06-09.
 
 ---
 
+## 🔭 Próximos 3 sprints — Lo que el ecosistema ya resolvió
+
+Revisamos librerías equivalentes para otros países (mapas por estado/región en
+React, atlas TopoJSON, mapas SVG con selección accesible, mapas mundiales
+data-driven). Patrones que se repiten y que acá todavía no tenemos:
+
+| Patrón observado | Estado acá |
+|---|---|
+| Claves por código estándar (ISO / código estadístico oficial) | Keyed por nombre de componente (con tildes) |
+| Proyección y centroides exportados (marcadores, etiquetas) | Pendiente (5b) |
+| Geometría publicada como datos, aparte de los componentes | Solo como `.tsx` |
+| Componente data-driven (`data` → mapa) sin boilerplate | Hay que iterar `Object.entries(AR)` |
+| Proyección equiárea para choropleths | Solo Mercator (infla la Patagonia) |
+| Escalas quantile / threshold / divergentes | Lineal y quantize |
+| Bordes internos como malla única | Cada región traza su borde (doble trazo) |
+| Etiquetas y callouts para regiones chicas | No |
+| Selección single / multi con ARIA (radio / checkbox) | Solo `onClick` |
+| Grilla equiárea (tile map) como alternativa al mapa | No |
+
+### Sprint 1 — Interoperabilidad: datos primero, render después
+- [ ] **Claves estándar:** `data` acepta ISO 3166-2, código INDEC o nombre de
+      componente; helpers `byIso()` / `byIndec()` y alias sin tildes.
+- [ ] **Proyección exportada:** `project([lon, lat])`, `invert([x, y])`,
+      centroide y punto de etiqueta (polo de inaccesibilidad) + bbox por región.
+- [ ] **Componente data-driven:** `<MapaArgentina regions={…}>` o
+      `<Choropleth data by="iso" />` con render-prop por región.
+- [ ] **Subpath de geometría pura** (`argentina-map-react/geo`): paths +
+      metadatos como datos, para canvas u otros frameworks.
+- [ ] **RSC / SSR:** `"use client"` en `interactive`, test de `renderToString`.
+- **Criterio:** un choropleth nacional desde un CSV con códigos ISO en <10 líneas.
+
+### Sprint 2 — Visualización estadística correcta
+- [ ] **Proyección equiárea opcional** (cónica) para choropleths; el set
+      Mercator queda como default. Decidir: subpath vs. prop.
+- [ ] **Escalas:** quantile, threshold (cortes manuales), divergente con punto
+      medio, categórica; paletas aptas para daltonismo; rayado para "sin dato".
+- [ ] **Bordes como malla única** + `vector-effect: non-scaling-stroke` en zoom.
+- [ ] **`<Labels>`** con posiciones precomputadas, abreviaturas y callouts para
+      CABA / Tucumán / regiones chicas.
+- [ ] **`<Marker>` / `<Bubbles>`** sobre la proyección exportada.
+- [ ] **Tile map:** grilla equiárea de 24 jurisdicciones.
+- **Criterio:** el demo muestra el mismo dato en Mercator, equiárea y grilla.
+
+### Sprint 3 — Selección, accesibilidad avanzada y DX
+- [ ] **Selección controlada:** `selectionMode="single" | "multiple"`,
+      `selected` / `onSelectionChange`, roving tabindex y flechas (patrones
+      WAI-ARIA radio / checkbox). Caso de uso: formularios.
+- [ ] **Alternativa textual:** tabla de datos accesible generada del mismo
+      `data` + resumen vía `aria-describedby`.
+- [ ] **`findRegion([lon, lat])`** (punto-en-polígono, lazy).
+- [ ] **Presupuesto de bundle** por entry point como gate de CI.
+- [ ] **Docs:** playground con tabla de props, recetas (Next, Vite, Remix),
+      plantillas listas para abrir online.
+- [ ] **Versionado de datos:** `DATA_VERSION` + fecha de fuente + changelog de límites.
+- **Criterio:** selector de provincias accesible por teclado pasando axe, y
+  tamaño de cada entry point visible en CI.
+
+---
+
 ## Métricas de éxito
 
 | Métrica            | Actual (jun 2026) | Target Q3 | Target Q4 |
@@ -102,4 +161,4 @@ Prioridades y próximos pasos. Última actualización: 2026-06-09.
 
 ---
 
-*Roadmap mantenido manualmente. Refleja el estado al 2026-06-09.*
+*Roadmap mantenido manualmente. Refleja el estado al 2026-12-20.*
