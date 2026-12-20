@@ -9,7 +9,9 @@
  * `exports`:
  *   - loads it with `import()` (ESM) and `require()` (CJS),
  *   - checks both builds expose the same, non-empty set of exports,
- * and finally server-renders <MapaArgentina /> from both builds.
+ * then server-renders <MapaArgentina /> from both builds, and bundles a few
+ * single imports with esbuild to check they tree-shake (one province must not
+ * pull in the other 23; a legend must not pull in any).
  *
  * publint/attw check that the paths and types resolve; this checks that the
  * published JavaScript actually runs.
@@ -18,6 +20,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { createRequire } from "node:module";
 
 const tarball = process.argv[2];
 if (!tarball || !fs.existsSync(tarball)) {
@@ -102,6 +105,51 @@ try {
     failures.push("server-rendering <MapaArgentina /> failed (see above)");
   }
 
+  // React Server Components: the interactive subpath (hooks, handlers) must be
+  // a client boundary; the province components and the geo data must not, so
+  // they keep rendering on the server.
+  const pkgRoot = path.join(dir, "node_modules", pkg.name);
+  for (const [file, client] of [
+    ["dist/interactive/index.js", true],
+    ["dist/interactive/index.cjs", true],
+    ["dist/index.js", false],
+    ["dist/geo/index.js", false],
+  ]) {
+    const head = fs.readFileSync(path.join(pkgRoot, file), "utf8").slice(0, 20);
+    if (head.startsWith('"use client"') !== client)
+      failures.push(`${file}: ${client ? "missing" : "unexpected"} "use client" directive`);
+  }
+  // geo is plain data: it must load without React.
+  if (/from ['"]react['"]|require\(['"]react['"]\)/.test(
+    fs.readFileSync(path.join(pkgRoot, "dist/geo/index.js"), "utf8"),
+  ))
+    failures.push("dist/geo/index.js: imports React");
+
+  // Tree-shaking: a consumer importing one province or one helper must not
+  // get every province path. Budgets are generous (minified, React external);
+  // they catch "everything got pulled in", not small growth.
+  const esbuild = createRequire(import.meta.url)("esbuild");
+  const budgets = [
+    [`import { Salta } from "${pkg.name}"; console.log(Salta);`, 40_000],
+    [`import { Salta } from "${pkg.name}/equiarea"; console.log(Salta);`, 40_000],
+    [`import { Legend, useChoropleth } from "${pkg.name}/interactive"; console.log(Legend, useChoropleth);`, 15_000],
+    [`import { Labels, Marker } from "${pkg.name}/interactive"; console.log(Labels, Marker);`, 15_000],
+    [`import { project, resolveProvince } from "${pkg.name}/geo"; console.log(project, resolveProvince);`, 10_000],
+  ];
+  for (const [code, budget] of budgets) {
+    const out = esbuild.buildSync({
+      stdin: { contents: code, resolveDir: dir, loader: "js" },
+      bundle: true,
+      minify: true,
+      write: false,
+      format: "esm",
+      external: ["react", "react-dom", "react/jsx-runtime"],
+      logLevel: "silent",
+    });
+    const size = out.outputFiles[0].contents.length;
+    if (size > budget) failures.push(`tree-shaking: ${size} B > ${budget} B for: ${code}`);
+  }
+
   // Sovereignty: the published files never use the foreign toponym for the
   // Islas Malvinas (built from parts so this script does not match itself).
   const foreign = new RegExp(["falk", "land"].join(""), "i");
@@ -118,7 +166,7 @@ try {
     process.exitCode = 1;
   } else {
     console.log(
-      `✓ ${pkg.name}@${pkg.version}: ${subpaths.length} entry points load in ESM and CJS with the same exports; <MapaArgentina /> renders.`,
+      `✓ ${pkg.name}@${pkg.version}: ${subpaths.length} entry points load in ESM and CJS with the same exports; <MapaArgentina /> renders; single imports tree-shake.`,
     );
   }
 } finally {

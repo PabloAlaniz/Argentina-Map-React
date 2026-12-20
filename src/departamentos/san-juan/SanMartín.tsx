@@ -3,11 +3,13 @@ import ProvinceBase from "../../ProvinceBase";
 
 const d = `M399.43 247.07L399.36 247.33L399.11 248.08L399.11 248.22L399.21 248.32L399.16 248.49L398.96 248.56L398.92 248.65L398.95 248.89L399.13 249.07L399.2 249.37L399.08 249.51L399.16 249.6L399.18 249.88L400.24 251.58L399.79 251.49L393.04 250.24L391.94 250.01L391.57 249.99L391.46 249.87L391.32 249.92L391.24 249.82L391.25 249.65L391.06 249.57L391.02 249.36L390.93 249.26L390.75 249.18L390.69 249.07L390.47 248.93L390.08 248.58L390.07 248.31L389.83 248.12L389.86 247.85L389.72 247.43L389.66 247.4L389.38 247.1L389.39 247L389.54 246.98L390.21 247.04L390.87 247.15L391.16 247.07L391.76 247.11L392.13 247.07L392.82 247.07L394.82 247.07Z`;
 
-const SanMartín = React.memo(
-  React.forwardRef<SVGPathElement, React.SVGProps<SVGPathElement>>(
-    (props, ref) => <ProvinceBase ref={ref} id="70091" name="San Martín" d={d} {...props} />,
+const SanMartín = /*#__PURE__*/ Object.assign(
+  /*#__PURE__*/ React.memo(
+    /*#__PURE__*/ React.forwardRef<SVGPathElement, React.SVGProps<SVGPathElement>>(
+      (props, ref) => <ProvinceBase ref={ref} id="70091" name="San Martín" d={d} {...props} />,
+    ),
   ),
+  { displayName: "SanMartín" },
 );
 
-SanMartín.displayName = "SanMartín";
 export default SanMartín;

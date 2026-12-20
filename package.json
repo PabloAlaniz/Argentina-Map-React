@@ -22,7 +22,10 @@
     "amba",
     "bicontinental",
     "antartida",
-    "malvinas"
+    "malvinas",
+    "equal-area",
+    "tile-map",
+    "cartogram"
   ],
   "author": "Pablo Alaniz <pablo@culturainteractiva.com>",
   "license": "MIT",
@@ -59,6 +62,16 @@
         "default": "./dist/interactive/index.cjs"
       }
     },
+    "./geo": {
+      "import": {
+        "types": "./dist/geo/index.d.ts",
+        "default": "./dist/geo/index.js"
+      },
+      "require": {
+        "types": "./dist/geo/index.d.cts",
+        "default": "./dist/geo/index.cjs"
+      }
+    },
     "./bicontinental": {
       "import": {
         "types": "./dist/bicontinental/index.d.ts",
@@ -67,6 +80,26 @@
       "require": {
         "types": "./dist/bicontinental/index.d.cts",
         "default": "./dist/bicontinental/index.cjs"
+      }
+    },
+    "./equiarea": {
+      "import": {
+        "types": "./dist/equiarea/index.d.ts",
+        "default": "./dist/equiarea/index.js"
+      },
+      "require": {
+        "types": "./dist/equiarea/index.d.cts",
+        "default": "./dist/equiarea/index.cjs"
+      }
+    },
+    "./grilla": {
+      "import": {
+        "types": "./dist/grilla/index.d.ts",
+        "default": "./dist/grilla/index.js"
+      },
+      "require": {
+        "types": "./dist/grilla/index.d.cts",
+        "default": "./dist/grilla/index.cjs"
       }
     },
     "./barrios/ciudad-de-buenos-aires": {
@@ -324,6 +357,7 @@
     "dist",
     "LICENSE",
     "NOTICE",
+    "DATA_CHANGELOG.md",
     "README.md"
   ],
   "sideEffects": false,
@@ -334,6 +368,7 @@
     "dev": "tsup --watch",
     "lint": "eslint .",
     "lint:pkg": "publint --strict && attw --pack . --profile node16",
+    "size": "node scripts/size.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -356,9 +391,11 @@
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.7",
     "@types/topojson-client": "^3.1.5",
+    "@types/topojson-server": "^3.0.4",
     "@types/topojson-specification": "^1.0.5",
     "@vitest/coverage-v8": "^5.1.2",
     "d3-geo": "^3.1.1",
+    "esbuild": "^0.28.2",
     "eslint": "^9.39.4",
     "eslint-plugin-react-hooks": "^5.2.0",
     "jsdom": "^31.3.0",
@@ -367,6 +404,7 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "topojson-client": "^3.1.0",
+    "topojson-server": "^3.0.1",
     "tsup": "^9.0.0",
     "tsx": "^4.19.2",
     "typescript": "^5.6.3",

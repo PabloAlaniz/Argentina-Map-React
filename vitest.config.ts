@@ -9,7 +9,8 @@ export default defineConfig({
     include: ["tests/**/*.test.{ts,tsx}"],
     coverage: {
       provider: "v8",
-      include: ["scripts/**/*.ts", "src/interactive/**/*.{ts,tsx}"],
+      include: ["scripts/**/*.ts", "src/interactive/**/*.{ts,tsx}", "src/geo/**/*.ts"],
+      exclude: ["src/geo/data.ts"],
     },
   },
 });

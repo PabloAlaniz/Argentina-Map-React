@@ -3,11 +3,13 @@ import ProvinceBase from "../../ProvinceBase";
 
 const d = `M618.22 339.92L618.08 339.69L617.79 339.21L617.42 338.6L617.71 338.42L617.82 338.36L617.98 338.26L618.1 338.19L618.4 338.01L618.34 337.91L618.32 337.91L618.31 337.89L618.29 337.84L618.39 337.77L618.66 337.6L618.79 337.51L619 337.37L619.13 337.29L619.33 337.16L619.45 337.09L619.38 336.98L619.59 336.84L619.73 336.76L619.74 336.76L619.79 336.72L619.96 336.61L619.97 336.64L620 336.7L620.02 336.72L620.08 336.82L620.18 336.98L620.26 337.12L620.26 337.13L620.29 337.2L620.32 337.24L620.34 337.28L620.4 337.42L620.57 337.7L620.45 337.77L620.33 337.85L620.14 337.97L620.04 338.04L620.14 338.19L620.28 338.41L620.48 338.7L620.49 338.7L620.58 338.83L620.73 339.04L620.89 339.29L620.89 339.29L620.96 339.4L620.6 339.64L620.4 339.77L620.46 339.88L620.51 339.96L620.26 340.12L619.83 340.4L619.74 340.24L619.31 340.49L618.73 340.85L618.59 340.93L618.15 340.18L618.31 340.08Z`;
 
-const AlmiranteBrown = React.memo(
-  React.forwardRef<SVGPathElement, React.SVGProps<SVGPathElement>>(
-    (props, ref) => <ProvinceBase ref={ref} id="06028" name="Almirante Brown" d={d} {...props} />,
+const AlmiranteBrown = /*#__PURE__*/ Object.assign(
+  /*#__PURE__*/ React.memo(
+    /*#__PURE__*/ React.forwardRef<SVGPathElement, React.SVGProps<SVGPathElement>>(
+      (props, ref) => <ProvinceBase ref={ref} id="06028" name="Almirante Brown" d={d} {...props} />,
+    ),
   ),
+  { displayName: "AlmiranteBrown" },
 );
 
-AlmiranteBrown.displayName = "AlmiranteBrown";
 export default AlmiranteBrown;

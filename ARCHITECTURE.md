@@ -54,7 +54,10 @@ What each layer is allowed to know:
 - **`geometry/`**, **`emit/`** — pure functions (d3-geo as deterministic math,
   string templating). No I/O, directly importable.
 - **`io/`** — the **ports** (`BoundarySource`, `FileSink`) and their adapters.
-  This is the only layer that touches the filesystem.
+  This is the only layer that touches the filesystem. `BoundarySource` also
+  answers `provenance()`: `data/source/manifest.json` (date and sources,
+  written by `data:fetch`) plus a SHA-256 digest of the committed TopoJSON,
+  which the emitter turns into `src/data-version.ts` (`DATA_VERSION`).
 - **`application/`** — the use case. Depends on **ports**, never on concrete
   adapters, so it runs identically against disk or memory.
 - **`config/`** — per-country data (`CountryConfig`). See OCP below.
@@ -92,17 +95,57 @@ The `in1.slice(0, 2)` that derives a province from a department now lives behind
 
 - **Generated components** (`src/provincias/`, `src/departamentos/`,
   `src/barrios/`, `src/bicontinental/`, `recuadros.ts`, `MapaArgentina.tsx`,
-  `ProvinceBase.tsx`) are memoized `<path>` wrappers. They
+  `ProvinceBase.tsx`, `src/equiarea/`, `src/grilla/`) are memoized `<path>` wrappers. They
   are owned by the generator and are git-tracked but never hand-edited (ESLint
   and the CI drift check both ignore / guard them; every file — including
   `ProvinceBase.tsx` — is rewritten on each `generate` run, so the emitter
   template is the single source of truth). Maps are `role="img"` with
   config-provided labels; regions render `data-id`/`data-name` and become
   keyboard-operable buttons when given an `onClick`.
+  `src/provincias/registry.ts` (also generated) maps every province name to its
+  component for `<ChoroplethMap>`; it uses static per-file imports in a plain
+  object (never a namespace import), so the registry, and with it every
+  province, is dropped when `<ChoroplethMap>` is not used.
 - **Interactive helpers** (`src/interactive/`) follow logic-in-hooks,
   view-in-components: `useChoropleth` / `useTooltip` hold the logic, `<Legend>` /
   `<Tooltip>` are the views. Zero runtime dependencies, shipped under a subpath
-  so the base package stays dependency-free.
+  so the base package stays dependency-free. The built entry starts with
+  `"use client"` (prepended by `tsup.config.ts`; esbuild drops module
+  directives), so React Server Components treat the subpath as a client
+  boundary while the province components keep rendering on the server.
+- **Geometry as data** (`src/geo/`, the `geo` subpath) has no React at all.
+  The generator emits two data modules: `src/jurisdicciones.ts` (component
+  name → name, ISO 3166-2, INDEC code, slug, aliases) and `src/geo/data.ts`
+  (the Mercator fit's constants plus each region's path, centroid, label point
+  and bbox). Hand-written code beside them turns that into `project` /
+  `invert` and the key resolver (`resolveProvince`, `keyData`) that lets a
+  dataset keyed by ISO code or by plain names drive the components.
+
+- **Layouts are interchangeable** (`src/region-set.ts`). A `RegionLayout` is
+  what an overlay needs to draw on a map: `viewBox`, label points, callouts,
+  label size and, when the layout is a projection, `project([lon, lat])`. A
+  `RegionSet` adds the province components. There is one set per layout:
+  Mercator (`MERCATOR_SET`, hand-written in `src/interactive/sets.ts` from the
+  generated `geo/data` and `provincias/registry`), and the generated conic
+  equal-area (`EQUIAREA_SET`) and tile grid (`GRILLA_SET`, no `project`). `<ChoroplethMap set>` puts its set in a React context, so
+  `<Labels>`, `<Bubbles>` and `<Marker>` follow the enclosing map.
+- **Tree-shaking rules.** Every generated region component is
+  `/*#__PURE__*/ Object.assign(React.memo(React.forwardRef(…)), { displayName })`
+  (a bare `X.displayName = …` assignment is a side effect that keeps the file
+  alive; `ProvinceBase.tsx` still uses one, which is harmless because every
+  region imports it), and exported constants that a shared module reads are plain
+  literals or references (a template string or arithmetic over an import makes
+  bundlers keep the import). The overlays default to `MERCATOR_LAYOUT`, which
+  carries no components. `scripts/smoke-test-package.mjs` bundles single
+  imports with esbuild and fails if they exceed a size budget.
+
+- **Selection and text alternatives** live in `interactive/` next to the
+  map: `useRegionSelection` (controlled / uncontrolled state),
+  `neighborInDirection` (spatial arrow keys over a layout's label points, so
+  they work the same on every set) and `DataTable` / `describeData`.
+  `<ChoroplethMap selectionMode>` maps them onto WAI-ARIA radio / checkbox
+  semantics with a roving tabindex; `findRegion` (in `geo`) parses the paths
+  lazily, on its first call.
 
 We intentionally do **not** apply ports/adapters, repositories or aggregates to
 the runtime — those would be ceremony over pure functions.
@@ -139,7 +182,10 @@ and the npm publish workflow calls before releasing:
 - **Drift check** — re-runs `generate` and fails if `src/` differs from the
   committed output, so generated code can never silently diverge from the data.
 - **Package smoke test** — installs the packed tarball in a throwaway project
-  and loads every entry point in ESM and CJS (`scripts/smoke-test-package.mjs`).
+  and loads every entry point in ESM and CJS (`scripts/smoke-test-package.mjs`);
+  it also checks the `"use client"` directive and per-import size budgets.
+- `npm run size` — every entry point bundled whole (minified, React external)
+  and gzipped against `size-budget.json`; the table goes to the CI job summary.
 - `npm audit` — known advisories in the root and the demo.
 
 ## Glossary (ubiquitous language)
@@ -158,5 +204,13 @@ Aligning names across data, code and docs:
 | **Projection** | The single shared d3-geo Mercator fit, so every level aligns pixel-for-pixel. |
 | **Recuadro (inset)** | A window of the national map magnified in place. Windows are configured as lon/lat boxes (`CountryConfig.insets`) and emitted projected in `src/recuadros.ts`. |
 | **Bicontinental** | The full-territory map. Its own transverse Mercator (it must reach the pole at a uniform scale), hence its own set of paths under `src/bicontinental/`; it does not align with the shared projection. |
+| **Equal-area projection** | A projection that keeps relative areas (`equiarea/`: conic, standard parallels from config). The right base for a choropleth; Mercator stays the default. |
+| **Tile grid** | One equal cell per jurisdiction, roughly in place (`grilla/`, cells from `CountryConfig.tileGrid`). Not a projection: no `project`. |
+| **Border mesh** | Interior boundaries as one path, each shared edge once and no coastline (`PROVINCE_BORDERS`, `EQUIAREA_BORDERS`), so strokes don't double. |
+| **Data version** | `DATA_VERSION` = `<download date>+<digest of data/source/>`. Same version, same boundaries; changes are logged in `DATA_CHANGELOG.md` (a test keeps its top entry in sync). |
+| **Roving tabindex** | One region of a selector map is in the tab order; arrow keys move focus (and that single tab stop) between regions. |
+| **Callout** | A label drawn outside a region too small to hold it, joined by a leader line (`CountryConfig.callouts`; CABA). |
 | **Adaptive precision** | Path decimals chosen per feature from its projected size, raised for anything an inset can magnify. |
-| **Choropleth** | A map shaded by a data value per region (`useChoropleth`). |
+| **Choropleth** | A map shaded by a data value per region (`useChoropleth`, `<ChoroplethMap>`). |
+| **Placement** | Where a region sits once projected: `centroid` (area-weighted, can fall outside), `labelPoint` (pole of inaccessibility of the largest part, always inside) and `bbox`. Computed by `scripts/geometry/placement.ts`. |
+| **Key resolution** | Mapping any common name or code of a jurisdiction (ISO 3166-2, INDEC, name with or without accents, alias) to its component name (`resolveProvince`). |

@@ -1,6 +1,6 @@
 # ROADMAP - Argentina Map React
 
-Prioridades y próximos pasos. Última actualización: 2026-06-09.
+Prioridades y próximos pasos. Última actualización: 2026-12-20.
 
 ---
 
@@ -64,8 +64,8 @@ Prioridades y próximos pasos. Última actualización: 2026-06-09.
 - [x] `<Recuadro>`: recuadros del AMBA / CABA dentro del mapa nacional.
 - [x] Mapa bicontinental (`bicontinental`) con Antártida e Islas del Atlántico Sur.
 - [x] Precisión adaptativa: más decimales y vértices en regiones chicas.
-- [ ] Exportar la proyección (`project([lon, lat])`) y centroides para
-      marcadores, burbujas y etiquetas.
+- [x] Exportar la proyección (`project([lon, lat])`) y centroides para
+      marcadores, burbujas y etiquetas (`argentina-map-react/geo`).
 - [ ] Barrios / localidades de otras ciudades (Rosario, Córdoba, GBA).
 - **Criterio:** CABA y el conurbano legibles en un choropleth nacional. ✅
 
@@ -90,6 +90,80 @@ Prioridades y próximos pasos. Última actualización: 2026-06-09.
 
 ---
 
+## 🔭 Próximos 3 sprints — Lo que el ecosistema ya resolvió
+
+Revisamos librerías equivalentes para otros países (mapas por estado/región en
+React, atlas TopoJSON, mapas SVG con selección accesible, mapas mundiales
+data-driven). Patrones que se repiten y que acá todavía no tenemos:
+
+| Patrón observado | Estado acá |
+|---|---|
+| Claves por código estándar (ISO / código estadístico oficial) | ✅ `resolveProvince`, `keyData`, `keyRows` (Sprint 1) |
+| Proyección y centroides exportados (marcadores, etiquetas) | ✅ `project` / `invert`, `PROVINCE_GEOMETRY` (Sprint 1) |
+| Geometría publicada como datos, aparte de los componentes | ✅ `argentina-map-react/geo` (Sprint 1; sin paths de departamentos) |
+| Componente data-driven (`data` → mapa) sin boilerplate | ✅ `<ChoroplethMap>` (Sprint 1) |
+| Proyección equiárea para choropleths | ✅ `argentina-map-react/equiarea` + prop `set` (Sprint 2) |
+| Escalas quantile / threshold / divergentes | ✅ `method`, `thresholds`, `midpoint`, categórica, `PALETTES` (Sprint 2) |
+| Bordes internos como malla única | ✅ `borders` + `nonScalingStroke` (Sprint 2) |
+| Etiquetas y callouts para regiones chicas | ✅ `<Labels>` (Sprint 2) |
+| Selección single / multi con ARIA (radio / checkbox) | ✅ `selectionMode` (Sprint 3) |
+| Grilla de celdas iguales (tile map) como alternativa al mapa | ✅ `argentina-map-react/grilla` (Sprint 2) |
+
+### Sprint 1 — Interoperabilidad: datos primero, render después ✅
+- [x] **Claves estándar:** ISO 3166-2, código INDEC, slug, nombre con o sin
+      tildes y alias (`CABA`) → nombre de componente: `resolveProvince`,
+      `keyData`, `keyRows`, `JURISDICCIONES`.
+- [x] **Proyección exportada:** `project([lon, lat])`, `invert([x, y])`,
+      centroide y punto de etiqueta (polo de inaccesibilidad) + bbox por región.
+- [x] **Componente data-driven:** `<ChoroplethMap data>` (escala, leyenda,
+      tooltip, click accesible) con `regionProps` por región.
+- [x] **Subpath de geometría pura** (`argentina-map-react/geo`): paths +
+      metadatos como datos, para canvas u otros frameworks.
+- [x] **RSC / SSR:** `"use client"` en `interactive` (verificado en el smoke
+      test del tarball), test de `renderToString` de `<ChoroplethMap>`.
+- **Criterio:** un choropleth nacional desde un CSV con códigos ISO en <10 líneas. ✅
+      (`keyRows` + `<ChoroplethMap>`; tarjeta "Desde un CSV (ISO)" del demo).
+- Pendiente para más adelante: `project` para el mapa bicontinental (tiene su
+  propia proyección) y paths de departamentos dentro de `geo`.
+
+### Sprint 2 — Visualización estadística correcta ✅
+- [x] **Proyección equiárea opcional** (cónica) para choropleths; el set
+      Mercator queda como default. Decidido: las dos cosas, un subpath
+      (`equiarea`) que exporta un set, y la prop `set` para usarlo.
+- [x] **Escalas:** quantile, threshold (cortes manuales), divergente con punto
+      medio, categórica; paletas aptas para daltonismo; rayado para "sin dato".
+- [x] **Bordes como malla única** + `vector-effect: non-scaling-stroke` en zoom.
+- [x] **`<Labels>`** con posiciones precomputadas, abreviaturas y callouts
+      (por ahora solo CABA; Tucumán entra con su etiqueta interior).
+- [x] **`<Marker>` / `<Bubbles>`** sobre la proyección exportada.
+- [x] **Tile map:** grilla de celdas iguales de 24 jurisdicciones.
+- **Criterio:** el demo muestra el mismo dato en Mercator, equiárea y grilla.
+  ✅ Tarjeta "Mercator, equiárea y grilla" del demo.
+- Extra: importar una sola provincia traía las 24 (~290 KB); ahora trae esa
+  sola (~15 KB para Salta; hasta ~43 KB Tierra del Fuego), y el smoke test del paquete fija presupuestos por import
+  (adelanto del presupuesto de bundle del Sprint 3).
+
+### Sprint 3 — Selección, accesibilidad avanzada y DX ✅
+- [x] **Selección controlada:** `selectionMode="single" | "multiple"`,
+      `selected` / `onSelectionChange`, roving tabindex y flechas (patrones
+      WAI-ARIA radio / checkbox). Caso de uso: formularios.
+- [x] **Alternativa textual:** tabla de datos accesible generada del mismo
+      `data` + resumen vía `aria-describedby`.
+- [x] **`findRegion([lon, lat])`** (punto-en-polígono, lazy).
+- [x] **Presupuesto de bundle** por entry point como gate de CI (`npm run size`,
+      `size-budget.json`, tabla en el resumen del job).
+- [x] **Docs:** playground con tabla de props, recetas (Next, Vite, Remix),
+      plantillas listas para abrir online.
+- [x] **Versionado de datos:** `DATA_VERSION` + fecha de fuente + changelog de límites.
+- **Criterio:** selector de provincias accesible por teclado pasando axe, y
+  tamaño de cada entry point visible en CI.
+  ✅ Tarjeta "Selector de provincias (formulario)" del demo (axe sin
+  violaciones en los tests) y paso "Bundle size per entry point" en CI.
+  Recetas: Next, Vite y React Router / Remix en el README; plantillas Vite y
+  Next en `templates/`.
+
+---
+
 ## Métricas de éxito
 
 | Métrica            | Actual (jun 2026) | Target Q3 | Target Q4 |
@@ -102,4 +176,4 @@ Prioridades y próximos pasos. Última actualización: 2026-06-09.
 
 ---
 
-*Roadmap mantenido manualmente. Refleja el estado al 2026-06-09.*
+*Roadmap mantenido manualmente. Refleja el estado al 2026-12-20.*

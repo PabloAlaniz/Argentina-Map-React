@@ -6,8 +6,17 @@ export interface MapContainerProps
     UseZoomPanOptions {
   /** viewBox of the map. Defaults to the national `0 0 1000 1000`. */
   viewBox?: string;
+  /**
+   * Keep borders at a constant screen width while zooming
+   * (\`vector-effect: non-scaling-stroke\`). Off by default: borders then
+   * scale with the map, as they always have.
+   */
+  nonScalingStroke?: boolean;
   children: React.ReactNode;
 }
+
+const NSS_CLASS = "amr-nss";
+const NSS_CSS = `.${NSS_CLASS} path{vector-effect:non-scaling-stroke}`;
 
 /**
  * A pan- and wheel-zoomable SVG wrapper. Drop province/department `<path>`
@@ -28,13 +37,23 @@ export function MapContainer({
   maxScale,
   wheelSpeed,
   disabled,
+  nonScalingStroke = false,
   children,
   style,
+  className,
   ...rest
 }: MapContainerProps) {
   const zp = useZoomPan({ minScale, maxScale, wheelSpeed, disabled });
   return (
-    <svg ref={zp.ref} viewBox={viewBox} {...rest} {...zp.bind} style={{ ...zp.bind.style, ...style }}>
+    <svg
+      ref={zp.ref}
+      viewBox={viewBox}
+      className={nonScalingStroke ? [NSS_CLASS, className].filter(Boolean).join(" ") : className}
+      {...rest}
+      {...zp.bind}
+      style={{ ...zp.bind.style, ...style }}
+    >
+      {nonScalingStroke && <style>{NSS_CSS}</style>}
       <g transform={zp.matrix}>{children}</g>
     </svg>
   );

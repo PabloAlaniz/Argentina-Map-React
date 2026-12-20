@@ -6,14 +6,16 @@
  * here purely as deterministic math — there is no I/O in this module.
  */
 import {
+  geoConicEqualArea,
   geoMercator,
   geoTransverseMercator,
   geoPath,
   type GeoPermissibleObjects,
   type GeoProjection,
 } from "d3-geo";
-import { feature } from "topojson-client";
-import type { Feature, FeatureCollection, Geometry } from "geojson";
+import { feature, mesh } from "topojson-client";
+import { topology } from "topojson-server";
+import type { Feature, FeatureCollection, Geometry, MultiLineString } from "geojson";
 import type { Topology, GeometryCollection } from "topojson-specification";
 
 /** Properties carried by every IGN boundary feature (both admin levels). */
@@ -128,4 +130,78 @@ export function boundsFor(
   f: GeoPermissibleObjects,
 ): [[number, number], [number, number]] {
   return geoPath(projection).bounds(f);
+}
+
+/**
+ * Raw conic equal-area (Albers) projection, in radians — the same formula
+ * d3-geo uses, kept here so the runtime twin (\`src/geo/conic.ts\`) can be
+ * checked against it. Works for southern parallels (negative \`n\`).
+ */
+export function conicEqualAreaRaw(
+  [phi0, phi1]: readonly [number, number],
+): (lambda: number, phi: number) => [number, number] {
+  const sy0 = Math.sin(phi0);
+  const n = (sy0 + Math.sin(phi1)) / 2;
+  const c = 1 + sy0 * (2 * n - sy0);
+  const r0 = Math.sqrt(c) / n;
+  return (lambda, phi) => {
+    const r = Math.sqrt(c - 2 * n * Math.sin(phi)) / n;
+    const x = lambda * n;
+    return [r * Math.sin(x), r0 - r * Math.cos(x)];
+  };
+}
+
+/**
+ * Conic equal-area projection fitted to a square, plus the affine constants
+ * that reproduce it from {@link conicEqualAreaRaw}:
+ * \`x = dx + k·rawX\`, \`y = dy − k·rawY\`, with the longitude shifted by
+ * \`rotate\` degrees first.
+ */
+export function buildConicProjection(
+  fc: FeatureCollection,
+  size: number,
+  parallels: readonly [number, number],
+  centralMeridian: number,
+): {
+  projection: GeoProjection;
+  params: { parallels: readonly [number, number]; rotate: number; scale: number; dx: number; dy: number };
+} {
+  const rotate = -centralMeridian;
+  const projection = geoConicEqualArea()
+    .parallels([parallels[0], parallels[1]])
+    .rotate([rotate, 0])
+    .center([0, 0])
+    .fitSize([size, size], fc);
+  const k = projection.scale();
+  const RAD = Math.PI / 180;
+  const raw = conicEqualAreaRaw([parallels[0] * RAD, parallels[1] * RAD]);
+  // Solve the affine offset from one projected point (the central meridian
+  // at the first standard parallel: well inside the projection's domain).
+  const probe: [number, number] = [centralMeridian, parallels[0]];
+  const [px, py] = projection(probe)!;
+  const [rx, ry] = raw(0, parallels[0] * RAD);
+  return {
+    projection,
+    params: { parallels, rotate, scale: k, dx: px - k * rx, dy: py + k * ry },
+  };
+}
+
+/**
+ * Interior borders of a collection as ONE path: every boundary shared by two
+ * regions, drawn once. Stroking the regions instead draws each shared border
+ * twice (and half of each stroke under the neighbour's fill).
+ */
+export function bordersFor(
+  projection: GeoProjection,
+  fc: FeatureCollection,
+  digits = 2,
+): string {
+  const topo = topology({ regions: fc });
+  const lines = mesh(
+    topo,
+    topo.objects.regions as GeometryCollection,
+    (a, b) => a !== b,
+  ) as MultiLineString;
+  const f: Feature<MultiLineString> = { type: "Feature", properties: {}, geometry: lines };
+  return pathFor(projection, f, digits);
 }

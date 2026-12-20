@@ -3,11 +3,13 @@ import ProvinceBase from "../../ProvinceBase";
 
 const d = `M616.74 332.959L616.758 333.006L616.825 333.182L616.839 333.219L616.889 333.354L616.839 333.372L616.818 333.389L616.78 333.417L616.728 333.367L616.724 333.363L616.718 333.358L616.636 333.279L616.62 333.263L616.613 333.257L616.609 333.252L616.606 333.249L616.583 333.227L616.537 333.183L616.458 333.106L616.438 333.087L616.423 333.073L616.367 333.018L616.276 332.931L616.357 332.85L616.376 332.83L616.403 332.802L616.449 332.847L616.504 332.9L616.577 332.972L616.628 333.021L616.647 333.011L616.705 332.981L616.718 332.973L616.733 332.963Z`;
 
-const Floresta = React.memo(
-  React.forwardRef<SVGPathElement, React.SVGProps<SVGPathElement>>(
-    (props, ref) => <ProvinceBase ref={ref} id="floresta" name="Floresta" d={d} {...props} />,
+const Floresta = /*#__PURE__*/ Object.assign(
+  /*#__PURE__*/ React.memo(
+    /*#__PURE__*/ React.forwardRef<SVGPathElement, React.SVGProps<SVGPathElement>>(
+      (props, ref) => <ProvinceBase ref={ref} id="floresta" name="Floresta" d={d} {...props} />,
+    ),
   ),
+  { displayName: "Floresta" },
 );
 
-Floresta.displayName = "Floresta";
 export default Floresta;

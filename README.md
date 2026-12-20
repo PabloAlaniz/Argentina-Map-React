@@ -94,6 +94,181 @@ Mirá [`examples/`](./examples) para demos ejecutables (básico, choropleth, dat
 tooltip, recuadro AMBA, barrios, bicontinental, zoom/pan, drill-down, …):
 `cd examples && npm install && npm run dev`.
 
+### Choropleth en un elemento: `<ChoroplethMap>`
+
+Si tus datos vienen de un CSV o una API, lo más probable es que estén indexados por
+código ISO, por código INDEC o por nombre sin tildes — no por nombre de
+componente. `<ChoroplethMap>` acepta cualquiera de esas claves y arma el mapa,
+la escala, la leyenda y el tooltip:
+
+```tsx
+import { ChoroplethMap } from "argentina-map-react/interactive";
+
+<ChoroplethMap
+  data={{ "AR-B": 17.6, Cordoba: 4.0, CABA: 3.1, "50": 2.0 }}
+  steps={4}
+  legend="Población (M)"
+  tooltip={(r) => `${r.name}: ${r.value ?? "s/d"}`}
+  onRegionClick={(r) => console.log(r.key, r.iso, r.indec)}
+/>;
+```
+
+Acepta las mismas opciones que `useChoropleth` (`colors`, `steps`, `domain`,
+`unknownColor`, `format`) o una `scale` ya armada, más `borderColor`,
+`regionProps` para personalizar cada región y `onUnknownKey` para detectar
+claves que no corresponden a ninguna jurisdicción. El resto de las props va al
+`<svg>` (`className`, `aria-label`, …). Con `onRegionClick` las regiones se operan con teclado
+y anuncian su valor. Para control total, seguí componiendo las provincias a mano
+como arriba.
+
+#### Props de `<ChoroplethMap>`
+
+| Prop | Tipo | Default | Qué hace |
+|---|---|---|---|
+| `data` | `Record<string, number \| string \| null>` | — | Un valor por jurisdicción, con cualquier clave que entienda `resolveProvince`. Números → escala numérica; texto → categórica. |
+| `set` | `RegionSet` | `MERCATOR_SET` | Disposición: `MERCATOR_SET`, `EQUIAREA_SET` o `GRILLA_SET`. |
+| `colors` | `readonly string[]` | `PALETTES.blues` (numérico) / `PALETTES.okabeIto` (categórico) | Paleta (ver `PALETTES`). |
+| `steps` | `number` | — | Cantidad de clases; sin `steps`, escala continua. |
+| `method` | `"equal" \| "quantile"` | `"equal"` | Cortes de las clases: intervalos iguales o cuantiles. |
+| `thresholds` | `readonly number[]` | — | Cortes propios; reemplazan a `steps` / `method`. |
+| `midpoint` | `number` | — | Escala divergente: este valor toma el color del medio. |
+| `domain` | `[min, max]` | min / max de `data` | Rango fijo de la escala. |
+| `scale` | `ColorScale \| CategoryScale` | — | Una escala armada; ignora las opciones anteriores. |
+| `format` | `(n) => string` | — | Formato de números en leyenda, tooltip, resumen y tabla. |
+| `unknownColor` | `string` | gris claro | Relleno sin dato. |
+| `noDataPattern` | `boolean` | `false` | Raya las regiones sin dato. |
+| `noDataLabel` | `ReactNode` | `"Sin dato"` | Texto de la casilla sin dato y de la tabla. |
+| `borders` | `string` | — | Malla de bordes (`PROVINCE_BORDERS`, `EQUIAREA_BORDERS`). |
+| `borderColor` / `borderWidth` | `string` / `number` | `#fff` / — | Color y ancho de los bordes. |
+| `legend` | `boolean \| ReactNode` | — | Leyenda abajo del mapa; un nodo es su título. |
+| `tooltip` | `(region) => ReactNode` | — | Contenido del tooltip. |
+| `onRegionClick` | `(region, event) => void` | — | Clic (y Enter / Espacio) en una región. |
+| `selectionMode` | `"single" \| "multiple"` | — | Convierte el mapa en selector (radio / checkbox). |
+| `selected` / `defaultSelected` | `readonly ProvinceKey[]` | — | Selección controlada / inicial. |
+| `onSelectionChange` | `(keys) => void` | — | Nueva selección. |
+| `selectedColor` | `string` | `#0f172a` | Contorno de lo seleccionado. |
+| `name` | `string` | — | Campo de formulario: un `<input type="hidden">` por región elegida (valor ISO). |
+| `summary` | `boolean \| string` | `true` | Resumen oculto enlazado con `aria-describedby`. |
+| `table` | `"visible" \| "hidden"` | — | Tabla con los datos; `"hidden"`, solo para lectores de pantalla. |
+| `regionProps` | `(region) => props` | — | Props extra por región. |
+| `onUnknownKey` | `(key) => void` | — | Claves de `data` que no son ninguna jurisdicción. |
+| `children` | `ReactNode` | — | Dibujado arriba: `<Labels>`, `<Bubbles>`, `<Marker>`. |
+
+El resto va al `<svg>` (`className`, `aria-label`, `style`…).
+
+### Selector de provincias y alternativa textual
+
+Con `selectionMode` el mapa es un control de formulario: `"single"` funciona
+como un grupo de radios y `"multiple"` como casillas. Hay una sola parada de
+Tab; las flechas van a la provincia vecina en esa dirección (en `"single"`,
+además la eligen), Espacio o Enter eligen (en `"multiple"`, también
+deseleccionan), Inicio / Fin saltan a la primera / última
+por nombre. Con `name` la selección viaja en el `<form>` como códigos ISO:
+
+```tsx
+import { useState } from "react";
+import { ChoroplethMap, Labels } from "argentina-map-react/interactive";
+import type { ProvinceKey } from "argentina-map-react/geo";
+
+function Formulario() {
+  const [elegidas, setElegidas] = useState<ProvinceKey[]>([]);
+  return (
+    <form action="/buscar">
+      <ChoroplethMap
+        data={{}}
+        selectionMode="multiple"
+        selected={elegidas}
+        onSelectionChange={setElegidas}
+        name="provincias"
+      >
+        <Labels />
+      </ChoroplethMap>
+      <button>Buscar</button>
+    </form>
+  );
+}
+```
+
+El color solo no alcanza para leer un mapa. Cada `<ChoroplethMap>` trae un
+**resumen** oculto en pantalla y enlazado con `aria-describedby` ("Datos para
+22 de 24 jurisdicciones. Máximo: Buenos Aires (17,6). Mínimo: …"); `summary`
+lo reemplaza o lo saca. `table` agrega **la tabla con los datos**, visible u
+oculta (`"hidden"`), y `<DataTable data>` la arma suelta.
+
+### Equiárea, grilla y overlays
+
+**Mercator agranda la Patagonia.** En un choropleth, el ojo lee superficie:
+Santa Cruz pesa visualmente mucho más que su área real. Para mapas de datos hay
+dos alternativas, cada una en su subpath y con los mismos nombres de componente:
+
+- `argentina-map-react/equiarea` — el mapa nacional (sector continental
+  americano e Islas Malvinas) en una **proyección cónica equivalente**: cada
+  provincia conserva su área relativa real. `MapaArgentinaEquiarea`,
+  `projectEquiarea([lon, lat])` / `invertEquiarea`, `EQUIAREA_VIEWBOX`,
+  `EQUIAREA_LABEL_POINTS`, `EQUIAREA_BORDERS`.
+- `argentina-map-react/grilla` — una **celda igual por jurisdicción**,
+  aproximadamente en su lugar: todas pesan lo mismo, CABA incluida.
+  `MapaArgentinaGrilla`, `GRILLA_VIEWBOX`, `GRILLA_CENTERS`.
+
+Cada uno exporta un *set* (`EQUIAREA_SET`, `GRILLA_SET`; el Mercator es
+`MERCATOR_SET`) que `<ChoroplethMap>` y los overlays aceptan, así que cambiar
+de disposición es una prop:
+
+```tsx
+import { ChoroplethMap, Labels, Bubbles, Marker } from "argentina-map-react/interactive";
+import { EQUIAREA_SET, EQUIAREA_BORDERS } from "argentina-map-react/equiarea";
+
+<ChoroplethMap
+  set={EQUIAREA_SET}
+  borders={EQUIAREA_BORDERS}
+  data={{ "AR-B": 17.6, Cordoba: 4.0, CABA: 3.1 }}
+  steps={5}
+  method="quantile"
+  noDataPattern
+  legend="Población (M)"
+>
+  <Labels />
+  <Bubbles data={{ "AR-B": 17.6, Cordoba: 4.0 }} />
+  <Marker at={[-64.18, -31.42]} label="Córdoba" />
+</ChoroplethMap>;
+```
+
+- **`<Labels>`** pone la abreviatura (`CBA`, `NQN`…), el nombre o el código ISO
+  en el punto de etiqueta de cada provincia, con halo para leerse sobre
+  cualquier color, y saca CABA afuera con una línea guía.
+- **`<Bubbles>`** dibuja símbolos proporcionales: el **área** de cada círculo
+  es proporcional al valor (para conteos, mejor que un relleno).
+- **`<Marker>`** ubica un punto por longitud / latitud con la proyección del
+  mapa (en la grilla no dibuja nada y avisa por consola: no es una proyección).
+- Dentro de un `<ChoroplethMap>` toman su disposición; sueltos usan Mercator, o
+  la que les pases con `set`.
+- **`borders`** dibuja los límites interiores como **una sola malla**
+  (`PROVINCE_BORDERS` de `geo`, `EQUIAREA_BORDERS`): cada límite una vez, con
+  ancho constante en pantalla. Si componés las provincias a mano dentro de
+  `<MapContainer nonScalingStroke>`, los bordes quedan finos al ampliar
+  (`<ChoroplethMap>` no hace zoom: dibuja su propio `<svg>` y la leyenda).
+
+#### Escalas y paletas
+
+```tsx
+import { ChoroplethMap, PALETTES } from "argentina-map-react/interactive";
+
+// cuantiles: cada clase con ~la misma cantidad de provincias (datos sesgados)
+<ChoroplethMap data={data} steps={5} method="quantile" />;
+// cortes propios: < 1, 1 – 3, ≥ 3
+<ChoroplethMap data={data} thresholds={[1, 3]} />;
+// divergente: el 0 toma el color neutro, cada lado su mitad de la paleta
+<ChoroplethMap data={variacion} midpoint={0} colors={PALETTES.purpleOrange} />;
+// categórica: valores de texto → un color por categoría
+<ChoroplethMap data={{ Mendoza: "Cuyo", Salta: "NOA" }} legend />;
+```
+
+`PALETTES` trae paletas aptas para daltonismo: `blues` (default), `viridis`,
+`purpleOrange` y `redBlue` (divergentes) y `okabeIto` (categórica).
+`noDataPattern` raya las regiones sin dato para que no se confundan con la
+clase más baja, y la leyenda muestra la casilla "Sin dato" rayada (el texto
+se cambia con `noDataLabel`).
+
 ### Helpers interactivos: datos + tooltip + leyenda (opt-in)
 
 Para no escribir el boilerplate a mano, el subpath
@@ -217,12 +392,20 @@ importás, no pesa en el bundle base.
 
 | Export | Tipo | Qué hace |
 |---|---|---|
+| `<ChoroplethMap data …>` | componente | Choropleth nacional en un elemento; `data` con cualquier clave (ISO, INDEC, nombre). |
 | `useChoropleth(opts)` | hook | Escala memoizada `valor → color`; expone `domain`, `bins`, `gradientCss`. |
 | `createChoropleth(opts)` | función pura | Igual sin React (SSR / tests). `DEFAULT_PALETTE` es la paleta por defecto. |
 | `<Legend scale title variant />` | componente | Swatches (discreta) o barra de gradiente (continua), automático. |
 | `useTooltip<T>()` | hook | `{ state, bind(content), show, move, hide }` — sigue al cursor. |
 | `<Tooltip state>` | componente | Tooltip por portal; acepta nodo o render-prop. |
-| `<MapContainer viewBox minScale maxScale>` | componente | SVG con pan (drag), zoom a la rueda y reset (doble click). |
+| `<MapContainer viewBox minScale maxScale nonScalingStroke>` | componente | SVG con pan (drag), zoom a la rueda y reset (doble click); `nonScalingStroke` mantiene el ancho de los bordes al ampliar. |
+| `<DataTable data>`, `describeData(keyed)` | a11y | Los datos como tabla accesible y como resumen en texto. |
+| `useRegionSelection(opts)`, `neighborInDirection(points, from, dir)` | selección | El estado de selección de `<ChoroplethMap selectionMode>` y su navegación con flechas, para mapas compuestos a mano. |
+| `<Labels set text>`, `<Bubbles data>`, `<Marker at>` | componentes | Etiquetas (con callouts), símbolos proporcionales y puntos por lon/lat; toman la disposición del mapa que los contiene. |
+| `MERCATOR_SET`, `MERCATOR_LAYOUT`, `useRegionSet`, `useRegionLayout`, `RegionSetContext` | sets | La disposición Mercator (con y sin componentes) y cómo leer la del mapa actual. |
+| `createCategoryScale(opts)`, `useCategoryScale(opts)` | escala | `categoría → color`, con `entries` para la leyenda. |
+| `PALETTES`, `quantile` | utils | Paletas aptas para daltonismo y el cuantil que usan las clases. |
+| `<NoDataPattern id>`, `hatchCss()` | estilo | Rayado para regiones sin dato (SVG y su versión CSS para leyendas). |
 | `useZoomPan(opts)` | hook | Headless: `{ transform, matrix, reset, zoomIn, zoomOut, ref, bind }`. |
 | `<DrillDownMap loaders fallback transitionMs>` | componente | Overview → detalle con departamentos lazy (`React.lazy` + `Suspense`); fade opcional. |
 | `useDrillDown<T>()` | hook | Navegación: `{ current, isDrilled, drill, back }`. |
@@ -232,6 +415,89 @@ importás, no pesa en el bundle base.
 | `usePrefersReducedMotion()` | hook | `true` si el SO pide menos animaciones (las del paquete ya lo respetan). |
 | `parseHex`, `toHex`, `mix`, `samplePalette` | utils de color | Helpers puros que usa el choropleth. |
 | `transformToMatrix`, `zoomAround`, `panBy`, `clampScale`, `IDENTITY_TRANSFORM` | utils de zoom | Math pura del pan/zoom (testeable sin DOM). |
+
+### Geometría y claves estándar (`argentina-map-react/geo`)
+
+Datos puros, sin React ni dependencias: sirve en Server Components, en Node y
+para dibujar con canvas u otro framework.
+
+**Claves estándar.** `resolveProvince` lleva cualquier forma habitual de nombrar
+una jurisdicción al nombre de componente: `"Córdoba"`, `"Cordoba"`,
+`"CÓRDOBA"`, `"cordoba"` (slug), `"AR-X"` (ISO 3166-2), `"14"` o `14` (INDEC) y
+alias como `"CABA"` o `"Capital Federal"`. `keyData` / `keyRows` reindexan un
+dataset entero:
+
+```tsx
+import { keyRows, resolveProvince, JURISDICCIONES } from "argentina-map-react/geo";
+
+resolveProvince("AR-X"); // "Córdoba"
+JURISDICCIONES.Córdoba; // { name, iso: "AR-X", indec: "14", slug: "cordoba", aliases }
+
+// filas de un CSV → { BuenosAires: 17.6, Mendoza: 2 }
+const rows = [{ iso: "AR-B", valor: "17.6" }, { iso: "AR-M", valor: "2" }];
+const data = keyRows(rows, (r) => r.iso, (r) => Number(r.valor));
+```
+
+**Marcadores y etiquetas.** `project([lon, lat])` usa la misma proyección que
+los componentes, así que lo que dibujes cae en su lugar (también en
+departamentos y barrios, que comparten proyección; el mapa bicontinental tiene
+la suya). `PROVINCE_GEOMETRY` trae por provincia el `d` del path, el
+`centroid`, un `labelPoint` que siempre cae adentro de su parte más grande y el
+`bbox`, tal como se dibujan en el mapa nacional (sector continental americano e
+Islas Malvinas). Por ejemplo, Tierra del Fuego, Antártida e Islas del Atlántico
+Sur incluye acá la Isla Grande y las Islas Malvinas: su centroide cae en el mar,
+entre ambas, y su `labelPoint`, sobre la Isla Grande. Georgias del Sur,
+Sandwich del Sur y la Antártida Argentina están en el mapa bicontinental.
+`DEPARTMENT_PLACEMENT` trae lo mismo, sin path, para los 528 departamentos
+(por código INDEC).
+
+```tsx
+import * as AR from "argentina-map-react";
+import { project, JURISDICCIONES, PROVINCE_GEOMETRY, PROVINCE_KEYS } from "argentina-map-react/geo";
+
+const { MapaArgentina, ProvinceBase, ...provinces } = AR;
+const [x, y] = project([-64.18, -31.42]); // Córdoba capital
+
+<svg viewBox="0 0 1000 1000">
+  {Object.entries(provinces).map(([name, Province]) => (
+    <Province key={name} fill="#e2e8f0" stroke="#fff" />
+  ))}
+  {PROVINCE_KEYS.map((k) => (
+    <text
+      key={k}
+      x={PROVINCE_GEOMETRY[k].labelPoint[0]}
+      y={PROVINCE_GEOMETRY[k].labelPoint[1]}
+      textAnchor="middle"
+    >
+      {JURISDICCIONES[k].name}
+    </text>
+  ))}
+  <circle cx={x} cy={y} r={6} fill="crimson" />
+</svg>;
+```
+
+| Export | Qué hace |
+|---|---|
+| `project([lon, lat])`, `invert([x, y])` | Lon/lat ↔ unidades del mapa nacional (`0 0 1000 1000`). |
+| `viewBoxOf(keys, padding?)` | `viewBox` que encuadra un conjunto de provincias. |
+| `resolveProvince(key)`, `getJurisdiction(key)` | Cualquier clave → nombre de componente / identificadores. |
+| `keyData(record, opts?)`, `keyRows(rows, getKey, getValue, opts?)` | Reindexa un dataset; `onUnknown` reporta las claves que no corresponden a ninguna jurisdicción. |
+| `foldKey(s)` | Forma normalizada de un nombre (sin tildes, mayúsculas ni puntuación), la que usa `resolveProvince`. |
+| `JURISDICCIONES`, `PROVINCE_KEYS` | Nombre, ISO, INDEC, slug y alias de las 24. |
+| types `ProvinceKey`, `JurisdictionInfo`, `RegionPlacement`, `ProvinceGeometry`, `DepartmentPlacement`, `KeyDataOptions` | Tipos de lo anterior. |
+| `PROVINCE_GEOMETRY`, `DEPARTMENT_PLACEMENT` | Path, centroide, punto de etiqueta y bbox por región. |
+| `MERCATOR`, `VIEW_SIZE` | Parámetros de la proyección compartida. |
+| `PROVINCE_LABEL_POINTS`, `PROVINCE_CALLOUTS` | Puntos de etiqueta y de callout, sin los paths. |
+| `PROVINCE_BORDERS` | Límites interiores como una sola malla (~75 KB, ~30 KB gzip). |
+| `conicProject`, `conicInvert`, type `ConicParams` | La proyección cónica equivalente, sin dependencias. |
+| `findRegion([lon, lat])`, `findRegionAt([x, y])` | La jurisdicción en un punto: geolocalización, clics en canvas. Cubre el marco del mapa nacional (sector continental americano e Islas Malvinas); fuera de él (Georgias del Sur, Sandwich del Sur, Antártida Argentina) devuelve `null` por estar fuera del mapa, no porque no sean parte de Tierra del Fuego, Antártida e Islas del Atlántico Sur. Los paths se procesan recién en la primera llamada. |
+| `DATA_VERSION`, `DATA_SOURCES` | Versión de los límites (`<fecha>+<digest>`) y sus fuentes; los cambios, en [`DATA_CHANGELOG.md`](./DATA_CHANGELOG.md). |
+
+`PROVINCE_GEOMETRY` incluye los paths: ~285 KB sin comprimir (~90 KB gzip).
+`DEPARTMENT_PLACEMENT` pesa ~70 KB (~20 KB gzip), y el resto (`project`,
+`resolveProvince`, `keyData`, …) unos pocos KB. El subpath es tree-shakeable
+(`sideEffects: false`): con un bundler pagás solo lo que importás. Ojo:
+`viewBoxOf` lee los bbox de `PROVINCE_GEOMETRY` y lo arrastra entero.
 
 ### Departamentos y partidos (imports por subpath)
 
@@ -390,6 +656,25 @@ const { MapaArgentinaBicontinental, BICONTINENTAL_VIEWBOX, ...regiones } = BI;
 No mezcles estos componentes con los del entry principal ni con `<Recuadro>`:
 son dos proyecciones distintas y no alinean entre sí.
 
+## Recetas
+
+**Plantillas listas para abrir online** en [`templates/`](./templates): Vite y
+Next.js, con StackBlitz y CodeSandbox (requieren `argentina-map-react` ≥ 2.1.0).
+
+- **Next.js (App Router).** Los mapas generados y `geo` se renderizan en Server
+  Components sin enviar JavaScript. `interactive` trae `"use client"`: se puede
+  usar desde un Server Component si todas las props son serializables: sin
+  `format`, `tooltip`, `regionProps`, `scale`, `set` (los sets llevan
+  componentes) ni handlers (`onRegionClick`, `onSelectionChange`,
+  `onUnknownKey`). Para `EQUIAREA_SET` / `GRILLA_SET`, una escala propia o
+  selección controlada, armá tu propio componente con `"use client"` arriba.
+- **Vite / Create React App / cualquier bundler.** Nada que configurar: el
+  paquete es ESM + CJS con `sideEffects: false`.
+- **React Router (modo framework) / Remix.** Igual que Next: SSR de los
+  componentes sin cambios; los handlers van en componentes de cliente.
+- **Sin React.** `argentina-map-react/geo` tiene los paths (`PROVINCE_GEOMETRY`),
+  la proyección y `findRegion`: sirve para canvas, otro framework o Node.
+
 ## Migración v1 → v2
 
 v2 corrige el markup generado; si usabas los atributos viejos como selectores,
@@ -422,6 +707,24 @@ hook (usá `offset`, no `style.left`).
 - **`argentina-map-react/interactive`** (opt-in, sin dependencias): choropleth +
   leyenda, tooltip, zoom/pan, drill-down lazy a departamentos, recuadros del
   AMBA / CABA y datos por jurisdicción. Ver la [referencia](#referencia--argentina-map-reactinteractive).
+- **`argentina-map-react/equiarea`**: el mapa nacional en proyección cónica
+  equivalente (áreas reales), con su proyección, etiquetas y malla de bordes.
+- **`argentina-map-react/grilla`**: el mapa nacional como grilla, una celda
+  igual por jurisdicción.
+- **Tree-shakeable de verdad**: importar una provincia trae esa sola (de ~5 KB
+  a ~43 KB minificado según la provincia; Salta ~15 KB), no las 24 (~290 KB); los helpers no arrastran paths que no usan.
+- **`argentina-map-react/geo`** (datos puros, sin React): proyección
+  (`project` / `invert`), centroides, puntos de etiqueta y bbox, y resolución de
+  claves ISO / INDEC / nombres. Ver [Geometría y claves estándar](#geometría-y-claves-estándar-argentina-map-reactgeo).
+- **Selector accesible**: `<ChoroplethMap selectionMode>` funciona como radio o
+  casillas, con teclado y dentro de un `<form>`; cada mapa trae un resumen en
+  texto y, si querés, la tabla con los datos.
+- **Datos versionados**: `DATA_VERSION` identifica los límites de cada build y
+  [`DATA_CHANGELOG.md`](./DATA_CHANGELOG.md) cuenta qué cambió.
+- **Server Components:** los componentes generados (provincias, departamentos,
+  barrios, bicontinental) se pueden renderizar como Server Components (sin
+  handlers como `onClick`), y `geo` se puede importar desde código de servidor;
+  `interactive` (hooks y handlers) viene marcado con `"use client"`.
 
 Cada nivel se proyecta con la misma proyección `d3-geo`, así que barrios y
 departamentos alinean pixel a pixel con las provincias y el mapa nacional. Las
@@ -437,6 +740,7 @@ y las reglas de capas están en [`ARCHITECTURE.md`](./ARCHITECTURE.md).
 npm install
 npm run data:fetch  # (opcional) re-descarga + simplifica data del IGN y GCBA en data/source/
 npm run generate    # regenera src/ desde data/source (scripts/generate.ts)
+npm run size        # (tras build) tamaño de cada entry point contra size-budget.json
 npm test            # vitest
 npm run build       # bundlea ESM + CJS + types en dist/
 ```

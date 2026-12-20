@@ -3,11 +3,13 @@ import ProvinceBase from "../../ProvinceBase";
 
 const d = `M505 483.2L505 485.4L505 486.9L505.1 490.9L505.1 491.6L505.1 494.7L505.1 499.2L502.4 499.2L499.7 499.3L497.1 499.3L494.4 499.3L494.3 499.1L494.4 498.8L491 502.2L491 502.1L489.1 500.2L485.4 500.2L482.7 500.2L480 500.1L477.3 500.1L474.6 500.1L471.9 500L469.2 500L466.5 500L463.8 500.1L463.8 497.3L463.8 494.6L463.8 491.9L463.8 489.3L463.8 486.4L461.8 484.8L463.3 483.2L463.1 483.3L463 483.2L462.8 482.9L462.7 482.9L462.6 483L462.6 482.6L465.3 482.7L468 482.8L470.6 482.9L473.3 482.9L476 483L478.6 483L481.3 483L483.9 483.1L486.6 483.1L489.2 483.2L491.7 483.2L494.4 483.2L497.1 483.2L499.7 483.2L502.4 483.2Z`;
 
-const Conesa = React.memo(
-  React.forwardRef<SVGPathElement, React.SVGProps<SVGPathElement>>(
-    (props, ref) => <ProvinceBase ref={ref} id="62028" name="Conesa" d={d} {...props} />,
+const Conesa = /*#__PURE__*/ Object.assign(
+  /*#__PURE__*/ React.memo(
+    /*#__PURE__*/ React.forwardRef<SVGPathElement, React.SVGProps<SVGPathElement>>(
+      (props, ref) => <ProvinceBase ref={ref} id="62028" name="Conesa" d={d} {...props} />,
+    ),
   ),
+  { displayName: "Conesa" },
 );
 
-Conesa.displayName = "Conesa";
 export default Conesa;

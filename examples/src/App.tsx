@@ -6,6 +6,11 @@ import * as BARRIOS_CABA from "argentina-map-react/barrios/ciudad-de-buenos-aire
 import { MapaArgentinaBicontinental } from "argentina-map-react/bicontinental";
 import {
   Recuadro,
+  ChoroplethMap,
+  Labels,
+  Bubbles,
+  MERCATOR_SET,
+  type RegionSet,
   useChoropleth,
   useTooltip,
   Tooltip,
@@ -16,6 +21,55 @@ import {
   fillTransition,
   type ProvinceLoader,
 } from "argentina-map-react/interactive";
+import { EQUIAREA_SET, EQUIAREA_BORDERS } from "argentina-map-react/equiarea";
+import { GRILLA_SET } from "argentina-map-react/grilla";
+import { Playground, Selector } from "./Playground";
+import {
+  PROVINCE_BORDERS,
+  keyRows,
+  project,
+  PROVINCE_GEOMETRY,
+  JURISDICCIONES,
+  PROVINCE_KEYS,
+} from "argentina-map-react/geo";
+
+// A dataset as it usually arrives: CSV keyed by ISO 3166-2, not by component
+// name (population in millions, Censo 2022, as in PROVINCE_DATA).
+const CSV_ISO = `iso,poblacion
+AR-B,17.57
+AR-C,3.12
+AR-X,3.98
+AR-S,3.56
+AR-M,2.01
+AR-T,1.69
+AR-A,1.44
+AR-E,1.43`;
+const POBLACION_ISO = keyRows(
+  CSV_ISO.split("\n").slice(1).map((line) => line.split(",")),
+  ([iso]) => iso,
+  ([, value]) => Number(value),
+);
+
+// The same variable on three layouts: Mercator inflates Patagonia, the
+// equal-area projection keeps true areas, the grid gives each jurisdiction
+// the same weight.
+const LAYOUTS: { id: string; label: string; set: RegionSet; borders?: string }[] = [
+  { id: "mercator", label: "Mercator", set: MERCATOR_SET, borders: PROVINCE_BORDERS },
+  { id: "equiarea", label: "Equiárea", set: EQUIAREA_SET, borders: EQUIAREA_BORDERS },
+  { id: "grilla", label: "Grilla", set: GRILLA_SET },
+];
+
+// Cities placed by longitude / latitude with the shared projection.
+const CIUDADES: [name: string, lon: number, lat: number][] = [
+  ["Buenos Aires", -58.38, -34.6],
+  ["Córdoba", -64.18, -31.42],
+  ["Rosario", -60.65, -32.95],
+  ["Mendoza", -68.83, -32.89],
+  ["San Miguel de Tucumán", -65.22, -26.82],
+  ["Salta", -65.41, -24.79],
+  ["Neuquén", -68.06, -38.95],
+  ["Ushuaia", -68.3, -54.8],
+];
 
 // slug → lazy loader for that province's departments map. Each is a dynamic
 // import, so the partidos are code-split and fetched only when drilled into.
@@ -121,6 +175,8 @@ export default function App() {
     format: (n) => `${n.toFixed(1)}M`,
   });
   const tip = useTooltip<{ name: string; value?: number }>();
+  const [layout, setLayout] = useState(LAYOUTS[1]);
+  const [bubbles, setBubbles] = useState(false);
   const barrioTip = useTooltip<{ name: string; comuna: number }>();
 
   return (
@@ -328,6 +384,96 @@ export default function App() {
           desc={`${partidoEntries.length} partidos vía argentina-map-react/departamentos/buenos-aires.`}
         >
           <MapaBuenosAires className="map" style={{ color: "#2563eb" }} />
+        </Card>
+
+        <Card
+          title="Desde un CSV (ISO)"
+          desc="keyRows (argentina-map-react/geo) convierte las filas de un CSV con códigos ISO en datos; <ChoroplethMap> acepta claves ISO, INDEC o nombres sin tildes."
+        >
+          <ChoroplethMap
+            className="map"
+            data={POBLACION_ISO}
+            steps={4}
+            format={(n) => `${n.toFixed(1)}M`}
+            legend="Población (millones)"
+            tooltip={(r) => (
+              <>
+                <strong>{r.name}</strong> ({r.iso}): {r.value != null ? `${r.value}M` : "sin dato"}
+              </>
+            )}
+          />
+        </Card>
+
+        <Card
+          title="Marcadores y etiquetas (geo)"
+          desc="project([lon, lat]) ubica ciudades; PROVINCE_GEOMETRY trae el punto de etiqueta de cada provincia."
+        >
+          <svg viewBox="0 0 1000 1000" className="map" role="img" aria-label="Ciudades de Argentina">
+            {provinceEntries.map(([name, Province]) => (
+              <Province key={name} fill="#e2e8f0" stroke="#fff" />
+            ))}
+            {PROVINCE_KEYS.filter((k) => k !== "CiudadDeBuenosAires").map((k) => {
+              const [x, y] = PROVINCE_GEOMETRY[k].labelPoint;
+              return (
+                <text key={k} x={x} y={y} fontSize={22} fontWeight={600} textAnchor="middle" dominantBaseline="middle" fill="#64748b">
+                  {JURISDICCIONES[k].iso.slice(3)}
+                </text>
+              );
+            })}
+            {CIUDADES.map(([name, lon, lat]) => {
+              const [x, y] = project([lon, lat]);
+              return (
+                <circle key={name} cx={x} cy={y} r={8} fill="#dc2626" stroke="#fff" strokeWidth={2}>
+                  <title>{name}</title>
+                </circle>
+              );
+            })}
+          </svg>
+        </Card>
+
+        <Card
+          title="Mercator, equiárea y grilla"
+          desc="El mismo dato (población, cuantiles) en tres disposiciones: cambiá con los botones. Etiquetas, malla de bordes y burbujas proporcionales."
+        >
+          <div role="group" aria-label="Disposición del mapa" style={{ display: "flex", gap: 6, marginBottom: 8 }}>
+            {LAYOUTS.map((l) => (
+              <button key={l.id} type="button" aria-pressed={layout.id === l.id} onClick={() => setLayout(l)}>
+                {l.label}
+              </button>
+            ))}
+            <label style={{ marginLeft: "auto", display: "flex", gap: 4, alignItems: "center" }}>
+              <input type="checkbox" checked={bubbles} onChange={(e) => setBubbles(e.target.checked)} />
+              Burbujas
+            </label>
+          </div>
+          <ChoroplethMap
+            className="map"
+            set={layout.set}
+            borders={layout.borders}
+            data={bubbles ? {} : POBLACION_M}
+            steps={5}
+            method="quantile"
+            format={(n) => `${n.toFixed(1)}M`}
+            legend={bubbles ? false : "Población (millones, quintiles)"}
+            tooltip={(r) => `${r.name}: ${POBLACION_M[r.key] ?? "s/d"}M`}
+          >
+            {bubbles && <Bubbles data={POBLACION_M} format={(n) => `${n}M`} />}
+            <Labels />
+          </ChoroplethMap>
+        </Card>
+
+        <Card
+          title="Selector de provincias (formulario)"
+          desc="Clic o teclado: Tab entra al mapa, las flechas van a la provincia vecina, Espacio elige. Se envía como un campo más del formulario."
+        >
+          <Selector />
+        </Card>
+
+        <Card
+          title="Playground"
+          desc="Las props visuales de <ChoroplethMap>: cambiá una y mirá el código que le corresponde."
+        >
+          <Playground />
         </Card>
       </div>
 

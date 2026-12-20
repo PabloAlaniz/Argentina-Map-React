@@ -35,7 +35,7 @@ export function mix(a: string, b: string, t: number): string {
  * Sample a multi-stop palette (low → high) at position `t` ∈ `[0, 1]`.
  * Stops are spaced evenly; `t` is clamped.
  */
-export function samplePalette(stops: string[], t: number): string {
+export function samplePalette(stops: readonly string[], t: number): string {
   if (stops.length === 0) return "#000000";
   if (stops.length === 1) return stops[0];
   const u = clamp01(t) * (stops.length - 1);

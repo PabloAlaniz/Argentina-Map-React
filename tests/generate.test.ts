@@ -233,6 +233,19 @@ describe("generateComponents (in-memory, no disk)", () => {
 
     expect(res).toMatchObject({ code: 0, neighborhoods: 48, bicontinental: 26 });
     expect(sink.files.get("recuadros.ts")).toContain("amba:");
+    expect(sink.files.get("jurisdicciones.ts")).toContain('Córdoba: { name: "Córdoba", iso: "AR-X", indec: "14"');
+    const geo = sink.files.get("geo/data.ts")!;
+    expect(geo).toContain("export const MERCATOR");
+    expect(geo).toContain('"06035": { name: "Avellaneda", province: "BuenosAires"');
+    const registry = sink.files.get("provincias/registry.ts")!;
+    expect(registry).toContain("export const PROVINCE_COMPONENTS");
+    expect(geo).toContain("export const PROVINCE_BORDERS");
+    expect(sink.files.get("equiarea/index.ts")).toContain("export const EQUIAREA_SET");
+    expect(sink.exists("equiarea/MapaArgentinaEquiarea.tsx")).toBe(true);
+    expect(sink.files.get("grilla/index.ts")).toContain("export const GRILLA_SET");
+    expect([...sink.files.keys()].filter((k) => /^grilla\/[^/]+\.tsx$/.test(k))).toHaveLength(25);
+    // The registry is internal: the public provinces index must not expose it.
+    expect(sink.files.get("provincias/index.ts")).not.toContain("registry");
     expect(sink.exists("barrios/ciudad-de-buenos-aires/Palermo.tsx")).toBe(true);
     expect(sink.files.get("barrios/ciudad-de-buenos-aires/data.ts")).toContain(
       'Palermo: { id: "palermo", name: "Palermo", comuna: 14 }',
@@ -356,9 +369,12 @@ describe("package exports", () => {
     expect(deptExports).toHaveLength(Object.keys(ARGENTINA.jurisdictions).length);
   });
 
-  it("exposes the root and interactive entry points", () => {
+  it("exposes the root, interactive and geo entry points", () => {
     expect(pkg.exports["."]).toBeTruthy();
     expect(pkg.exports["./interactive"]).toBeTruthy();
+    expect(pkg.exports["./geo"]).toBeTruthy();
+    expect(pkg.exports[`./${ARGENTINA.equalArea!.dir}`]).toBeTruthy();
+    expect(pkg.exports[`./${ARGENTINA.tileGrid!.dir}`]).toBeTruthy();
   });
 
   it("exposes the bicontinental map and the barrios of the configured jurisdiction", () => {

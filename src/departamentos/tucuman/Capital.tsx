@@ -3,11 +3,13 @@ import ProvinceBase from "../../ProvinceBase";
 
 const d = `M464.46 125.33L464.53 125.39L464.57 125.57L464.54 125.87L464.47 126.07L464.28 126.35L464.19 126.59L464.11 126.73L464.12 126.89L463.98 127.03L463.75 127.21L463.74 127.35L463.6 127.64L463.61 127.76L463.51 127.86L463.45 128.04L463.53 128.21L463.46 128.3L463.33 128.26L463.32 128.18L463.17 128.03L462.95 127.68L462.96 127.43L462.74 127.33L462.02 127.17L461.99 127.03L462.03 126.92L461.94 126.76L462.1 126.55L462.04 126.39L462.12 126.11L462.19 125.73L462.35 125.27L462.51 125.07L462.73 125.09L463.1 125.18L463.25 125.14L463.35 125.24L463.68 125.27L463.92 125.35L464.05 125.26L464.14 125.29L464.34 125.2Z`;
 
-const Capital = React.memo(
-  React.forwardRef<SVGPathElement, React.SVGProps<SVGPathElement>>(
-    (props, ref) => <ProvinceBase ref={ref} id="90084" name="Capital" d={d} {...props} />,
+const Capital = /*#__PURE__*/ Object.assign(
+  /*#__PURE__*/ React.memo(
+    /*#__PURE__*/ React.forwardRef<SVGPathElement, React.SVGProps<SVGPathElement>>(
+      (props, ref) => <ProvinceBase ref={ref} id="90084" name="Capital" d={d} {...props} />,
+    ),
   ),
+  { displayName: "Capital" },
 );
 
-Capital.displayName = "Capital";
 export default Capital;

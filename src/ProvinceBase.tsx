@@ -15,7 +15,7 @@ export interface ProvinceProps extends React.SVGProps<SVGPathElement> {
  * focusable (`tabIndex` 0), exposes `role="button"` and activates on
  * Enter / Space. Override `role` / `tabIndex` to opt out.
  */
-const ProvinceBase = React.forwardRef<SVGPathElement, ProvinceProps>(
+const ProvinceBase = /*#__PURE__*/ React.forwardRef<SVGPathElement, ProvinceProps>(
   ({ id, name, d, onClick, onKeyDown, role, tabIndex, ...rest }, ref) => {
     const interactive = onClick != null;
     // aria-label is only permitted on elements with a role; inert paths inside

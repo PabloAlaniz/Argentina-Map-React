@@ -6,6 +6,9 @@
 import {
   buildBicontinental,
   buildDepartments,
+  buildEqualArea,
+  buildGeo,
+  buildTileGrid,
   buildInsets,
   buildNeighborhoods,
   buildProvinces,
@@ -65,6 +68,7 @@ export function generateComponents(
   sink.write(emit.provinceBase());
   for (const p of provinces) sink.write(emit.province(p));
   sink.write(emit.provincesIndex(provinces));
+  sink.write(emit.provincesRegistry(provinces));
   sink.write(emit.nationalMap(provinces));
 
   // Second level: one folder per province (only when departments are provided).
@@ -79,6 +83,26 @@ export function generateComponents(
       sink.write(emit.departmentsIndex(prov));
       departments += prov.departments.length;
     }
+  }
+
+  // Identifier table (ISO / INDEC / slug / aliases) and the geometry dataset
+  // behind the \`geo\` subpath: projection constants + per-region placement.
+  sink.write(emit.jurisdictions());
+  const provenance = source.provenance();
+  if (provenance) sink.write(emit.dataVersion(provenance));
+  sink.write(emit.geoData(buildGeo(provFc, deptFc, config)));
+
+  // Alternative layouts of the same 24 jurisdictions: equal-area projection
+  // and tile grid, each in its own folder / subpath.
+  if (config.equalArea) {
+    sink.removeDir(config.equalArea.dir);
+    const ea = buildEqualArea(provFc, config);
+    if (ea) for (const f of emit.equalArea(ea)) sink.write(f);
+  }
+  if (config.tileGrid) {
+    sink.removeDir(config.tileGrid.dir);
+    const tg = buildTileGrid(config);
+    if (tg) for (const f of emit.tileGrid(tg)) sink.write(f);
   }
 
   // Inset windows (AMBA, CABA) in the shared national projection.

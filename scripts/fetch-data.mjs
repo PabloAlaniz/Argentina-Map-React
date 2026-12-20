@@ -138,4 +138,25 @@ fs.mkdirSync(SOURCE, { recursive: true });
 for (const f of fs.readdirSync(STAGING).filter((f) => f.endsWith(".topojson"))) {
   fs.copyFileSync(source(f), path.join(SOURCE, f));
 }
+// Provenance for DATA_VERSION: the generator adds a digest of the files above.
+// The date is today's: delete .cache/ first so it matches a fresh download.
+const manifest = {
+  date: new Date().toISOString().slice(0, 10),
+  sources: [
+    {
+      id: "ign",
+      name: "Instituto Geográfico Nacional de la República Argentina (IGN)",
+      url: "https://www.ign.gob.ar/NuestrasActividades/InformacionGeoespacial/CapasSIG",
+      layers: ["provincia", "departamento"],
+    },
+    {
+      id: "gcba",
+      name: "Buenos Aires Data — Gobierno de la Ciudad de Buenos Aires (GCBA)",
+      url: "https://data.buenosaires.gob.ar",
+      layers: ["barrios"],
+    },
+  ],
+};
+fs.writeFileSync(path.join(SOURCE, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
+console.log("✓ data/source/manifest.json — anotá el cambio en DATA_CHANGELOG.md");
 console.log("\n✨ Datos listos en data/source/. Ahora corré: npm run generate");
