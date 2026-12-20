@@ -7,8 +7,29 @@
 // these are hooks and event handlers, so React Server Components must treat
 // the whole subpath as a client boundary.
 
-export { createChoropleth, useChoropleth, DEFAULT_PALETTE } from "./choropleth";
-export type { ColorScale, ChoroplethOptions, LegendBin } from "./choropleth";
+export {
+  createChoropleth,
+  useChoropleth,
+  createCategoryScale,
+  useCategoryScale,
+  quantile,
+  DEFAULT_PALETTE,
+} from "./choropleth";
+export type {
+  ColorScale,
+  ChoroplethOptions,
+  LegendBin,
+  CategoryScale,
+  CategoryOptions,
+} from "./choropleth";
+export { PALETTES } from "./palettes";
+export type { PaletteName } from "./palettes";
+export { NoDataPattern, hatchCss } from "./NoDataPattern";
+export type { NoDataPatternProps } from "./NoDataPattern";
+export { MERCATOR_SET, MERCATOR_LAYOUT, RegionSetContext, useRegionSet, useRegionLayout } from "./sets";
+export type { RegionSet, RegionLayout, RegionComponent, Point } from "../region-set";
+export { Labels, Bubbles, Marker } from "./overlays";
+export type { LabelsProps, BubblesProps, MarkerProps } from "./overlays";
 
 export { useTooltip, Tooltip } from "./Tooltip";
 export type { UseTooltip, TooltipState, TooltipProps } from "./Tooltip";

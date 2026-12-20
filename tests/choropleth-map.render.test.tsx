@@ -51,7 +51,9 @@ describe("<ChoroplethMap>", () => {
     );
     expect(fillOf(container, "Mendoza")).toBe(scale(9));
     expect(screen.getByText("Índice")).toBeTruthy();
-    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    // Two classes plus the no-data swatch (23 jurisdictions have no value).
+    expect(screen.getAllByRole("listitem")).toHaveLength(3);
+    expect(screen.getByText("Sin dato")).toBeTruthy();
   });
 
   it("is a labelled image when not clickable", () => {

@@ -15,6 +15,8 @@ export default tseslint.config(
       "src/departamentos/**",
       "src/barrios/**",
       "src/bicontinental/**",
+      "src/equiarea/**",
+      "src/grilla/**",
       "src/recuadros.ts",
       "src/jurisdicciones.ts",
       "src/geo/data.ts",

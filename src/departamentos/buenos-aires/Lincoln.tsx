@@ -3,11 +3,13 @@ import ProvinceBase from "../../ProvinceBase";
 
 const d = `M542.8 358.4L541.5 359.8L540.9 359.2L539.4 357.7L538.7 357L537.9 356.2L535.8 354.1L535.9 354.1L534.7 352.9L534.3 352.5L533.1 351.3L533.2 351.2L532.6 350.6L531.4 349.4L531.7 349.1L531.4 348.7L530.7 348L530.4 347.7L531.3 346.8L532.7 345.3L532.3 344.8L533.7 343.5L534.1 343L535.7 341.5L536.4 340.7L536.9 340.3L537.8 341.2L537.8 341.2L538.7 342.1L539.3 341.6L541.1 339.8L541.4 339.4L541.9 339L542.4 338.4L542.3 338.3L542.4 338.3L544 336.8L542.4 335.2L541.7 334.5L542.4 333.8L543.1 333.1L544.6 334.7L545.4 333.9L545.7 334.2L546 334L547.5 332.4L548.5 333.4L549.4 334.3L550.3 333.4L551.6 332.1L553.3 333.8L554.1 334.7L554.6 335.2L554.2 335.6L555.9 337.2L555.1 337.9L556 338.8L556.4 339.2L555.2 340.4L555.2 340.4L554 341.6L552.8 342.8L551.8 343.8L551.1 344.5L549.7 345.9L551.4 347.6L552.4 348.6L551.7 349.3L550.3 350.7L548.8 352.3L548.3 352.8L547.2 354L547.1 354.1L545.5 355.7L544 357.2L543.3 357.9Z`;
 
-const Lincoln = React.memo(
-  React.forwardRef<SVGPathElement, React.SVGProps<SVGPathElement>>(
-    (props, ref) => <ProvinceBase ref={ref} id="06469" name="Lincoln" d={d} {...props} />,
+const Lincoln = /*#__PURE__*/ Object.assign(
+  /*#__PURE__*/ React.memo(
+    /*#__PURE__*/ React.forwardRef<SVGPathElement, React.SVGProps<SVGPathElement>>(
+      (props, ref) => <ProvinceBase ref={ref} id="06469" name="Lincoln" d={d} {...props} />,
+    ),
   ),
+  { displayName: "Lincoln" },
 );
 
-Lincoln.displayName = "Lincoln";
 export default Lincoln;

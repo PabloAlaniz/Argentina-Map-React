@@ -7,6 +7,10 @@ import { MapaArgentinaBicontinental } from "argentina-map-react/bicontinental";
 import {
   Recuadro,
   ChoroplethMap,
+  Labels,
+  Bubbles,
+  MERCATOR_SET,
+  type RegionSet,
   useChoropleth,
   useTooltip,
   Tooltip,
@@ -17,7 +21,10 @@ import {
   fillTransition,
   type ProvinceLoader,
 } from "argentina-map-react/interactive";
+import { EQUIAREA_SET, EQUIAREA_BORDERS } from "argentina-map-react/equiarea";
+import { GRILLA_SET } from "argentina-map-react/grilla";
 import {
+  PROVINCE_BORDERS,
   keyRows,
   project,
   PROVINCE_GEOMETRY,
@@ -41,6 +48,15 @@ const POBLACION_ISO = keyRows(
   ([iso]) => iso,
   ([, value]) => Number(value),
 );
+
+// The same variable on three layouts: Mercator inflates Patagonia, the
+// equal-area projection keeps true areas, the grid gives each jurisdiction
+// the same weight.
+const LAYOUTS: { id: string; label: string; set: RegionSet; borders?: string }[] = [
+  { id: "mercator", label: "Mercator", set: MERCATOR_SET, borders: PROVINCE_BORDERS },
+  { id: "equiarea", label: "Equiárea", set: EQUIAREA_SET, borders: EQUIAREA_BORDERS },
+  { id: "grilla", label: "Grilla", set: GRILLA_SET },
+];
 
 // Cities placed by longitude / latitude with the shared projection.
 const CIUDADES: [name: string, lon: number, lat: number][] = [
@@ -158,6 +174,8 @@ export default function App() {
     format: (n) => `${n.toFixed(1)}M`,
   });
   const tip = useTooltip<{ name: string; value?: number }>();
+  const [layout, setLayout] = useState(LAYOUTS[1]);
+  const [bubbles, setBubbles] = useState(false);
   const barrioTip = useTooltip<{ name: string; comuna: number }>();
 
   return (
@@ -410,6 +428,37 @@ export default function App() {
               );
             })}
           </svg>
+        </Card>
+
+        <Card
+          title="Mercator, equiárea y grilla"
+          desc="El mismo dato (población, cuantiles) en tres disposiciones: cambiá con los botones. Etiquetas, malla de bordes y burbujas proporcionales."
+        >
+          <div role="group" aria-label="Disposición del mapa" style={{ display: "flex", gap: 6, marginBottom: 8 }}>
+            {LAYOUTS.map((l) => (
+              <button key={l.id} type="button" aria-pressed={layout.id === l.id} onClick={() => setLayout(l)}>
+                {l.label}
+              </button>
+            ))}
+            <label style={{ marginLeft: "auto", display: "flex", gap: 4, alignItems: "center" }}>
+              <input type="checkbox" checked={bubbles} onChange={(e) => setBubbles(e.target.checked)} />
+              Burbujas
+            </label>
+          </div>
+          <ChoroplethMap
+            className="map"
+            set={layout.set}
+            borders={layout.borders}
+            data={bubbles ? {} : POBLACION_M}
+            steps={5}
+            method="quantile"
+            format={(n) => `${n.toFixed(1)}M`}
+            legend={bubbles ? false : "Población (millones, quintiles)"}
+            tooltip={(r) => `${r.name}: ${POBLACION_M[r.key] ?? "s/d"}M`}
+          >
+            {bubbles && <Bubbles data={POBLACION_M} format={(n) => `${n}M`} />}
+            <Labels />
+          </ChoroplethMap>
         </Card>
       </div>
 

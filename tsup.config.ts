@@ -13,13 +13,15 @@ const USE_CLIENT = '"use client";\n';
 
 export default defineConfig({
   // Base entry (provinces, light) + interactive helpers + geometry data +
-  // bicontinental map + one entry per province's departments and per
+  // bicontinental, equal-area and tile-grid maps + one entry per province's departments and per
   // jurisdiction's barrios.
   entry: [
     "src/index.ts",
     "src/interactive/index.ts",
     "src/geo/index.ts",
     "src/bicontinental/index.ts",
+    "src/equiarea/index.ts",
+    "src/grilla/index.ts",
     "src/departamentos/*/index.ts",
     "src/barrios/*/index.ts",
   ],

@@ -20,7 +20,12 @@ export {
   MERCATOR,
   PROVINCE_GEOMETRY,
   DEPARTMENT_PLACEMENT,
+  PROVINCE_LABEL_POINTS,
+  PROVINCE_CALLOUTS,
+  PROVINCE_BORDERS,
 } from "./data";
+export { conicProject, conicInvert } from "./conic";
+export type { ConicParams } from "./conic";
 export type {
   RegionPlacement,
   ProvinceGeometry,

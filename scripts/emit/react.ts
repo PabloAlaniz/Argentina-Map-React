@@ -8,6 +8,7 @@ import type {
   CountryConfig,
   DepartmentComponent,
   EmittedFile,
+  EqualAreaMap,
   GeoDataset,
   InsetRegion,
   Point,
@@ -15,22 +16,29 @@ import type {
   NeighborhoodComponent,
   ProvinceComponent,
   ProvinceDepartments,
+  TileGridMap,
 } from "../domain/model";
 
-/** One memoized `<path>` component file; `base` is the import path of ProvinceBase. */
+/**
+ * One memoized `<path>` component file; `base` is the import path of ProvinceBase.
+ * Pure annotations, and displayName set inside the expression rather than as a
+ * separate statement, let bundlers drop every region the app does not import.
+ */
 function regionFile(base: string, comp: string, id: string, name: string, d: string): string {
   return `import React from "react";
 import ProvinceBase from "${base}";
 
 const d = \`${d}\`;
 
-const ${comp} = React.memo(
-  React.forwardRef<SVGPathElement, React.SVGProps<SVGPathElement>>(
-    (props, ref) => <ProvinceBase ref={ref} id="${id}" name="${name}" d={d} {...props} />,
+const ${comp} = /*#__PURE__*/ Object.assign(
+  /*#__PURE__*/ React.memo(
+    /*#__PURE__*/ React.forwardRef<SVGPathElement, React.SVGProps<SVGPathElement>>(
+      (props, ref) => <ProvinceBase ref={ref} id="${id}" name="${name}" d={d} {...props} />,
+    ),
   ),
+  { displayName: "${comp}" },
 );
 
-${comp}.displayName = "${comp}";
 export default ${comp};
 `;
 }
@@ -56,7 +64,7 @@ export interface ProvinceProps extends React.SVGProps<SVGPathElement> {
  * focusable (\`tabIndex\` 0), exposes \`role="button"\` and activates on
  * Enter / Space. Override \`role\` / \`tabIndex\` to opt out.
  */
-const ProvinceBase = React.forwardRef<SVGPathElement, ProvinceProps>(
+const ProvinceBase = /*#__PURE__*/ React.forwardRef<SVGPathElement, ProvinceProps>(
   ({ id, name, d, onClick, onKeyDown, role, tabIndex, ...rest }, ref) => {
     const interactive = onClick != null;
     // aria-label is only permitted on elements with a role; inert paths inside
@@ -114,7 +122,33 @@ export interface ReactEmitter {
   bicontinentalIndex(m: BicontinentalMap): EmittedFile;
   jurisdictions(): EmittedFile;
   geoData(g: GeoDataset): EmittedFile;
+  equalArea(m: EqualAreaMap): EmittedFile[];
+  tileGrid(m: TileGridMap): EmittedFile[];
 }
+
+/** A national map wrapper: an \`<svg role="img">\` rendering every component. */
+function mapFile(mapName: string, viewBox: string, label: string, comps: string[]): string {
+  return `import React from "react";
+${comps.map((c) => `import ${c} from "./${c}";`).join("\n")}
+
+const ${mapName}: React.FC<React.SVGProps<SVGSVGElement>> = (props) => (
+  <svg viewBox="${viewBox}" role="img" aria-label="${label}" {...props}>
+    <g data-id="features">
+${comps.map((c) => `      <${c} />`).join("\n")}
+    </g>
+  </svg>
+);
+
+export default ${mapName};
+`;
+}
+
+/** \`{ Comp: [x, y], … }\` literal. */
+const pointRecord = (r: Record<string, Point>): string =>
+  `{\n${Object.keys(r)
+    .sort()
+    .map((k) => `  ${k}: ${pt(r[k])},`)
+    .join("\n")}\n}`;
 
 /** Path of the generated identifier table, relative to \`src/\`. */
 export const JURISDICTIONS_FILE = "jurisdicciones.ts";
@@ -354,6 +388,117 @@ export default ${bi?.mapName};
         `export const BICONTINENTAL_VIEWBOX = "${viewBox}";\n`,
     }),
 
+    equalArea: ({ viewBox, params, components, labelPoints, callouts, borders }) => {
+      const ea = config.equalArea!;
+      const comps = components.map((c) => c.comp);
+      const files: EmittedFile[] = components.map((c) => ({
+        path: `${ea.dir}/${c.comp}.tsx`,
+        contents: regionFile("../ProvinceBase", c.comp, c.comp, c.name, c.d),
+      }));
+      files.push({ path: `${ea.dir}/${ea.mapName}.tsx`, contents: mapFile(ea.mapName, viewBox, ea.label, comps) });
+      files.push({
+        path: `${ea.dir}/data.ts`,
+        contents: `import type { ConicParams } from "../geo/conic";
+import type { ProvinceKey } from "../${JURISDICTIONS_FILE.replace(/\.ts$/, "")}";
+
+/** The fitted conic equal-area projection of the \`${ea.dir}\` maps. */
+export const EQUIAREA_PARAMS: ConicParams = {
+  parallels: [${params.parallels.join(", ")}],
+  rotate: ${params.rotate},
+  scale: ${params.scale},
+  dx: ${params.dx},
+  dy: ${params.dy},
+};
+
+export const EQUIAREA_LABEL_POINTS: { readonly [K in ProvinceKey]: readonly [number, number] } = ${pointRecord(labelPoints)};
+
+export const EQUIAREA_CALLOUTS: { readonly [K in ProvinceKey]?: readonly [number, number] } = ${pointRecord(callouts)};
+
+/** Interior borders of the equal-area map as one path (see \`PROVINCE_BORDERS\`). */
+export const EQUIAREA_BORDERS = \`${borders}\`;
+`,
+      });
+      files.push({
+        path: `${ea.dir}/index.ts`,
+        contents: `import { conicInvert, conicProject } from "../geo/conic";
+import type { RegionSet } from "../region-set";
+import { EQUIAREA_CALLOUTS, EQUIAREA_LABEL_POINTS, EQUIAREA_PARAMS } from "./data";
+${comps.map((c) => `import ${c} from "./${c}";`).join("\n")}
+
+${comps.map((c) => `export { default as ${c} } from "./${c}";`).join("\n")}
+export { default as ${ea.mapName} } from "./${ea.mapName}";
+export { EQUIAREA_PARAMS, EQUIAREA_BORDERS, EQUIAREA_LABEL_POINTS } from "./data";
+
+/** viewBox of the equal-area map. */
+export const EQUIAREA_VIEWBOX = "${viewBox}";
+
+/** \`[lon, lat]\` → units of the equal-area map. */
+export function projectEquiarea(lonLat: readonly [number, number]): [number, number] {
+  return conicProject(EQUIAREA_PARAMS, lonLat);
+}
+
+/** Units of the equal-area map → \`[lon, lat]\`. */
+export function invertEquiarea(point: readonly [number, number]): [number, number] {
+  return conicInvert(EQUIAREA_PARAMS, point);
+}
+
+/** The equal-area regions as a set for \`<ChoroplethMap set>\`, \`<Labels>\`, \`<Bubbles>\`… */
+export const EQUIAREA_SET: RegionSet = {
+  id: "equiarea",
+  viewBox: EQUIAREA_VIEWBOX,
+  label: "${ea.label}",
+  components: {
+${comps.map((c) => `    ${c},`).join("\n")}
+  },
+  labelPoints: EQUIAREA_LABEL_POINTS,
+  callouts: EQUIAREA_CALLOUTS,
+  labelSize: ${Math.round(viewSize * 0.02)},
+  project: projectEquiarea,
+};
+`,
+      });
+      return files;
+    },
+
+    tileGrid: ({ viewBox, tiles }) => {
+      const tg = config.tileGrid!;
+      const comps = tiles.map((t) => t.comp);
+      const files: EmittedFile[] = tiles.map((t) => ({
+        path: `${tg.dir}/${t.comp}.tsx`,
+        contents: regionFile("../ProvinceBase", t.comp, t.comp, t.name, t.d),
+      }));
+      files.push({ path: `${tg.dir}/${tg.mapName}.tsx`, contents: mapFile(tg.mapName, viewBox, tg.label, comps) });
+      files.push({
+        path: `${tg.dir}/index.ts`,
+        contents: `import type { RegionSet } from "../region-set";
+${comps.map((c) => `import ${c} from "./${c}";`).join("\n")}
+
+${comps.map((c) => `export { default as ${c} } from "./${c}";`).join("\n")}
+export { default as ${tg.mapName} } from "./${tg.mapName}";
+
+/** viewBox of the tile-grid map. */
+export const GRILLA_VIEWBOX = "${viewBox}";
+
+/** Centre of each cell, where its label goes. */
+export const GRILLA_CENTERS = ${pointRecord(Object.fromEntries(tiles.map((t) => [t.comp, t.center])))} as const;
+
+/** The tile grid as a set for \`<ChoroplethMap set>\`, \`<Labels>\`, \`<Bubbles>\`… (no \`project\`: it is not a projection). */
+export const GRILLA_SET: RegionSet = {
+  id: "grilla",
+  viewBox: GRILLA_VIEWBOX,
+  label: "${tg.label}",
+  components: {
+${comps.map((c) => `    ${c},`).join("\n")}
+  },
+  labelPoints: GRILLA_CENTERS,
+  callouts: {},
+  labelSize: ${Math.round(tg.cell * 0.24)},
+};
+`,
+      });
+      return files;
+    },
+
     jurisdictions: () => {
       const rows = Object.entries(config.jurisdictions)
         .map(([code, j]) => ({ code, ...j, comp: j.comp.normalize("NFC") }))
@@ -361,7 +506,7 @@ export default ${bi?.mapName};
         .map(
           (j) =>
             `  ${j.comp}: { name: ${q(j.name)}, iso: ${q(j.iso)}, indec: ${q(j.code)}, ` +
-            `slug: ${q(j.slug)}, aliases: [${(j.aliases ?? []).map(q).join(", ")}] },`,
+            `slug: ${q(j.slug)}, abbr: ${q(j.abbr)}, aliases: [${(j.aliases ?? []).map(q).join(", ")}] },`,
         )
         .join("\n");
       return {
@@ -380,6 +525,8 @@ export interface JurisdictionInfo {
   readonly indec: string;
   /** Slug of its second-level subpath (\`${secondLevel}/<slug>\`). */
   readonly slug: string;
+  /** Short label for small-scale maps (2–4 letters). */
+  readonly abbr: string;
   /** Other names it goes by in real datasets. */
   readonly aliases: readonly string[];
 }
@@ -395,7 +542,7 @@ export type ProvinceKey = keyof typeof JURISDICCIONES;
       };
     },
 
-    geoData: ({ viewSize: size, mercator, provinces, departments }) => {
+    geoData: ({ viewSize: size, mercator, provinces, departments, borders, callouts }) => {
       const placement = (p: { centroid: Point; labelPoint: Point; bbox: readonly number[] }) =>
         `centroid: ${pt(p.centroid)}, labelPoint: ${pt(p.labelPoint)}, bbox: [${p.bbox.join(", ")}]`;
       const provs = provinces
@@ -413,6 +560,12 @@ export type ProvinceKey = keyof typeof JURISDICCIONES;
 
 /** Side of the square viewBox every first-level region is projected into. */
 export const VIEW_SIZE = ${size};
+
+/** The national viewBox, as a string (a literal, so bundlers can tree-shake what uses it). */
+export const VIEW_BOX = "0 0 ${size} ${size}";
+
+/** A label font size that reads well on the national map. */
+export const LABEL_SIZE = ${Math.round(size * 0.02)};
 
 /**
  * The shared Mercator fit: \`x = tx + k·λ\`, \`y = ty − k·ln tan(π/4 + φ/2)\`
@@ -460,6 +613,24 @@ ${provs}
 export const DEPARTMENT_PLACEMENT: Readonly<Record<string, DepartmentPlacement>> = {
 ${deps}
 };
+
+/**
+ * Label point of every first-level region — the same as in
+ * \`PROVINCE_GEOMETRY\`, without the paths, so labels don't pull them in.
+ */
+export const PROVINCE_LABEL_POINTS: { readonly [K in ProvinceKey]: readonly [number, number] } = ${pointRecord(
+        Object.fromEntries(provinces.map((p) => [p.comp, p.labelPoint])),
+      )};
+
+/** Where the label of a region too small to hold it goes (with a leader line). */
+export const PROVINCE_CALLOUTS: { readonly [K in ProvinceKey]?: readonly [number, number] } = ${pointRecord(callouts)};
+
+/**
+ * Interior borders between first-level regions as ONE path, each shared
+ * border drawn once. Pass it to \`<ChoroplethMap borders>\` or stroke it yourself
+ * over regions drawn with \`stroke="none"\`.
+ */
+export const PROVINCE_BORDERS = \`${borders}\`;
 `,
       };
     },

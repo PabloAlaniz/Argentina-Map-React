@@ -3,11 +3,13 @@ import ProvinceBase from "../../ProvinceBase";
 
 const d = `M617.395 331.45L617.405 331.456L617.449 331.484L617.519 331.525L617.551 331.546L617.584 331.568L617.511 331.658L617.539 331.68L617.56 331.698L617.581 331.725L617.603 331.746L617.523 331.836L617.515 331.848L617.5 331.874L617.413 331.828L617.383 331.815L617.351 331.799L617.251 331.76L617.197 331.743L617.144 331.739L617.141 331.739L617.134 331.729L617.092 331.676L617.073 331.651L617.07 331.648L617.08 331.637L617.089 331.626L617.107 331.604L617.14 331.565L617.153 331.549L617.198 331.496L617.2 331.482L617.203 331.485L617.285 331.427L617.322 331.402L617.338 331.412L617.37 331.434Z`;
 
-const Colegiales = React.memo(
-  React.forwardRef<SVGPathElement, React.SVGProps<SVGPathElement>>(
-    (props, ref) => <ProvinceBase ref={ref} id="colegiales" name="Colegiales" d={d} {...props} />,
+const Colegiales = /*#__PURE__*/ Object.assign(
+  /*#__PURE__*/ React.memo(
+    /*#__PURE__*/ React.forwardRef<SVGPathElement, React.SVGProps<SVGPathElement>>(
+      (props, ref) => <ProvinceBase ref={ref} id="colegiales" name="Colegiales" d={d} {...props} />,
+    ),
   ),
+  { displayName: "Colegiales" },
 );
 
-Colegiales.displayName = "Colegiales";
 export default Colegiales;

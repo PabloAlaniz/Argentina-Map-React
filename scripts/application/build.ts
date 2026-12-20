@@ -7,7 +7,9 @@
  */
 import {
   adaptivePathFor,
+  bordersFor,
   boundsFor,
+  buildConicProjection,
   buildProjection,
   buildTransverseProjection,
 } from "../geometry/projection";
@@ -21,7 +23,10 @@ import type {
   CountryConfig,
   DepartmentComponent,
   DepartmentGeometry,
+  EqualAreaMap,
   GeoDataset,
+  Point,
+  TileGridMap,
   InsetRegion,
   JurisdictionNeighborhoods,
   NeighborhoodComponent,
@@ -281,10 +286,106 @@ export function buildGeo(
 
   return {
     viewSize: config.viewSize,
+    borders: bordersFor(projection, provinces),
+    callouts: projectCallouts(projection, config),
     // Rounded so the emitted constants don't flicker with last-ulp float
     // differences between runtimes (the CI drift check runs on several Nodes).
     mercator: { scale: round6(projection.scale()), translate: [round6(tx), round6(ty)] },
     provinces: provinceGeo,
     departments: departmentGeo,
+  };
+}
+
+/** Callout positions (lon/lat in the config) projected, keyed by component name. */
+function projectCallouts(projection: GeoProjection, config: CountryConfig): Record<string, Point> {
+  const out: Record<string, Point> = {};
+  for (const [code, lonLat] of Object.entries(config.callouts ?? {})) {
+    const meta = config.jurisdictions[code];
+    if (!meta) throw new Error(`callout para un código desconocido: ${code}`);
+    const [x, y] = projection([lonLat[0], lonLat[1]])!;
+    out[meta.comp.normalize("NFC")] = [Math.round(x * 10) / 10, Math.round(y * 10) / 10];
+  }
+  return out;
+}
+
+/**
+ * The national map again, in a conic equal-area projection: same frame
+ * (continental sector + Islas Malvinas), same square viewBox, but every region
+ * keeps its true relative area — what a choropleth should be read on.
+ */
+export function buildEqualArea(provinces: Boundaries, config: CountryConfig): EqualAreaMap | null {
+  const cfg = config.equalArea;
+  if (!cfg) return null;
+  const { projection, params } = buildConicProjection(
+    provinces,
+    config.viewSize,
+    cfg.parallels,
+    cfg.centralMeridian,
+  );
+
+  const components: EqualAreaMap["components"] = [];
+  const labelPoints: Record<string, Point> = {};
+  for (const f of provinces.features) {
+    const meta = config.jurisdictions[f.properties.in1];
+    if (!meta) continue;
+    const d = adaptivePathFor(projection, f);
+    if (!d) continue;
+    const comp = meta.comp.normalize("NFC");
+    components.push({ comp, name: meta.name.normalize("NFC"), d });
+    labelPoints[comp] = placementFor(projection, f).labelPoint;
+  }
+  return {
+    viewBox: `0 0 ${config.viewSize} ${config.viewSize}`,
+    params: {
+      parallels: params.parallels,
+      rotate: params.rotate,
+      scale: round6(params.scale),
+      dx: round6(params.dx),
+      dy: round6(params.dy),
+    },
+    components: components.sort(byComp),
+    labelPoints,
+    callouts: projectCallouts(projection, config),
+    borders: bordersFor(projection, provinces),
+  };
+}
+
+/**
+ * One equal square per jurisdiction, roughly where it is. No projection: the
+ * layout is the config's \`[column, row]\` table, validated here (every
+ * jurisdiction placed exactly once, no two in the same cell).
+ */
+export function buildTileGrid(config: CountryConfig): TileGridMap | null {
+  const cfg = config.tileGrid;
+  if (!cfg) return null;
+  const codes = Object.keys(config.jurisdictions);
+  const missing = codes.filter((c) => !cfg.tiles[c]);
+  const unknown = Object.keys(cfg.tiles).filter((c) => !config.jurisdictions[c]);
+  if (missing.length || unknown.length) {
+    throw new Error(`grilla incompleta: faltan [${missing}] / sobran [${unknown}]`);
+  }
+  const seen = new Set<string>();
+  let cols = 0;
+  let rows = 0;
+  const tiles = codes.map((code) => {
+    const [c, r] = cfg.tiles[code];
+    if (seen.has(`${c},${r}`)) throw new Error(`grilla: celda [${c}, ${r}] repetida`);
+    seen.add(`${c},${r}`);
+    cols = Math.max(cols, c + 1);
+    rows = Math.max(rows, r + 1);
+    const meta = config.jurisdictions[code];
+    const x = c * cfg.cell + cfg.gap / 2;
+    const y = r * cfg.cell + cfg.gap / 2;
+    const side = cfg.cell - cfg.gap;
+    return {
+      comp: meta.comp.normalize("NFC"),
+      name: meta.name.normalize("NFC"),
+      d: `M${x} ${y}H${x + side}V${y + side}H${x}Z`,
+      center: [x + side / 2, y + side / 2] as Point,
+    };
+  });
+  return {
+    viewBox: `0 0 ${cols * cfg.cell} ${rows * cfg.cell}`,
+    tiles: tiles.sort(byComp),
   };
 }

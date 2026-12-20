@@ -18,6 +18,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { GeoProjection } from "d3-geo";
 import type { Topology } from "topojson-specification";
 import {
+  buildConicProjection,
   buildProjection,
   buildTransverseProjection,
   topoToFeatures,
@@ -31,6 +32,7 @@ import { ARGENTINA } from "../scripts/config/argentina";
 import { MapaArgentina } from "../src";
 import { MapaTierraDelFuego } from "../src/departamentos/tierra-del-fuego";
 import { MapaArgentinaBicontinental } from "../src/bicontinental";
+import { MapaArgentinaEquiarea } from "../src/equiarea";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const fcOf = (file: string) =>
@@ -97,11 +99,14 @@ function viewBoxOf(svg: string): [number, number, number, number] {
 const national = buildProjection(provinces, ARGENTINA.viewSize);
 const bi = ARGENTINA.bicontinental!;
 const transverse = buildTransverseProjection(bicontinental, bi.viewWidth, bi.centralMeridian).projection;
+const ea = ARGENTINA.equalArea!;
+const conic = buildConicProjection(provinces, ARGENTINA.viewSize, ea.parallels, ea.centralMeridian).projection;
 
 const MAPS: [string, ComponentType, string, GeoProjection][] = [
   ["MapaArgentina", MapaArgentina as ComponentType, "TierraDelFuego", national],
   ["MapaTierraDelFuego", MapaTierraDelFuego as ComponentType, "94021", national],
   ["MapaArgentinaBicontinental", MapaArgentinaBicontinental as ComponentType, "IslasDelAtlánticoSur", transverse],
+  ["MapaArgentinaEquiarea", MapaArgentinaEquiarea as ComponentType, "TierraDelFuego", conic],
 ];
 
 describe("Islas Malvinas — rendered maps", () => {

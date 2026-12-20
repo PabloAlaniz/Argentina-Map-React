@@ -3,11 +3,13 @@ import ProvinceBase from "../../ProvinceBase";
 
 const d = `M571.3 409.7L570.6 410.4L571.1 410.9L573.2 413L574.1 413.9L573 415.1L571.8 416.2L571.5 416.6L571.8 416.9L570.5 418.2L570 418.7L568.8 419.8L569.4 420.4L567.4 422.4L567.2 422.2L566.6 422.8L564.9 424.5L563.6 425.8L562.8 426.6L562.7 426.7L560.4 424.5L559.2 423.3L557.9 422L556.7 420.8L555.2 419.2L557.3 417.3L557.7 416.8L557.8 416.9L558.5 416.3L559.1 415.7L559.4 415.3L560.8 413.9L562.1 412.7L560.5 411L559.9 410.4L559.9 410.3L560.3 409.8L561.4 408.7L561.5 408.5L561.8 408.4L560.4 407L559 405.6L559.4 405.3L561.3 403.3L562 402.6L563.2 401.5L563.5 401.2L564.8 402.5L565 402.6L565 402.7L565.8 403.4L565.4 403.7L566.2 404.5L567.9 406.3L567.8 406.4L569 407.5L569.1 407.5L570.1 408.5L570.8 409.2Z`;
 
-const Laprida = React.memo(
-  React.forwardRef<SVGPathElement, React.SVGProps<SVGPathElement>>(
-    (props, ref) => <ProvinceBase ref={ref} id="06448" name="Laprida" d={d} {...props} />,
+const Laprida = /*#__PURE__*/ Object.assign(
+  /*#__PURE__*/ React.memo(
+    /*#__PURE__*/ React.forwardRef<SVGPathElement, React.SVGProps<SVGPathElement>>(
+      (props, ref) => <ProvinceBase ref={ref} id="06448" name="Laprida" d={d} {...props} />,
+    ),
   ),
+  { displayName: "Laprida" },
 );
 
-Laprida.displayName = "Laprida";
 export default Laprida;

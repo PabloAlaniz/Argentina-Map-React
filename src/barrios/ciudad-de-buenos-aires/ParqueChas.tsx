@@ -3,11 +3,13 @@ import ProvinceBase from "../../ProvinceBase";
 
 const d = `M616.9 331.992L616.89 332.002L616.845 332.045L616.788 332.099L616.784 332.11L616.771 332.106L616.754 332.1L616.671 332.074L616.661 332.071L616.648 332.066L616.607 332.049L616.583 332.038L616.564 332.013L616.538 331.98L616.533 331.974L616.504 331.937L616.49 331.919L616.558 331.872L616.622 331.827L616.668 331.794L616.708 331.766L616.714 331.762L616.754 331.773L616.795 331.785L616.804 331.799L616.806 331.802L616.817 331.816L616.827 331.831L616.837 331.835L616.836 331.837L616.835 331.839L616.836 331.841L616.835 331.843L616.838 331.849L616.893 331.977L616.899 331.991Z`;
 
-const ParqueChas = React.memo(
-  React.forwardRef<SVGPathElement, React.SVGProps<SVGPathElement>>(
-    (props, ref) => <ProvinceBase ref={ref} id="parque-chas" name="Parque Chas" d={d} {...props} />,
+const ParqueChas = /*#__PURE__*/ Object.assign(
+  /*#__PURE__*/ React.memo(
+    /*#__PURE__*/ React.forwardRef<SVGPathElement, React.SVGProps<SVGPathElement>>(
+      (props, ref) => <ProvinceBase ref={ref} id="parque-chas" name="Parque Chas" d={d} {...props} />,
+    ),
   ),
+  { displayName: "ParqueChas" },
 );
 
-ParqueChas.displayName = "ParqueChas";
 export default ParqueChas;

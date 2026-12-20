@@ -3,11 +3,13 @@ import ProvinceBase from "../../ProvinceBase";
 
 const d = `M616.937 331.203L616.943 331.211L616.986 331.269L616.971 331.28L616.998 331.294L616.972 331.317L616.903 331.371L616.887 331.384L616.863 331.402L616.85 331.411L616.836 331.415L616.814 331.421L616.812 331.419L616.802 331.405L616.777 331.422L616.773 331.418L616.706 331.345L616.712 331.342L616.701 331.337L616.697 331.335L616.693 331.333L616.682 331.325L616.685 331.322L616.664 331.302L616.609 331.208L616.613 331.206L616.672 331.166L616.759 331.107L616.829 331.059L616.837 331.054L616.856 331.085L616.876 331.117L616.898 331.151L616.926 331.189Z`;
 
-const Coghlan = React.memo(
-  React.forwardRef<SVGPathElement, React.SVGProps<SVGPathElement>>(
-    (props, ref) => <ProvinceBase ref={ref} id="coghlan" name="Coghlan" d={d} {...props} />,
+const Coghlan = /*#__PURE__*/ Object.assign(
+  /*#__PURE__*/ React.memo(
+    /*#__PURE__*/ React.forwardRef<SVGPathElement, React.SVGProps<SVGPathElement>>(
+      (props, ref) => <ProvinceBase ref={ref} id="coghlan" name="Coghlan" d={d} {...props} />,
+    ),
   ),
+  { displayName: "Coghlan" },
 );
 
-Coghlan.displayName = "Coghlan";
 export default Coghlan;
