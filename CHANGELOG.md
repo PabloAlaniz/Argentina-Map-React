@@ -5,6 +5,13 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.0](https://github.com/PabloAlaniz/Argentina-Map-React/compare/v2.0.0...v2.1.0) (2026-12-20)
+
+
+### Features
+
+* geo subpath, equal-area and grid layouts, statistical scales, accessible selector and data versioning ([#2](https://github.com/PabloAlaniz/Argentina-Map-React/issues/2)) ([045a8c6](https://github.com/PabloAlaniz/Argentina-Map-React/commit/045a8c6d7a31704acce0a6c6b85ba64b36934af9))
+
 ## [2.0.0] - 2026-11-24
 
 ### Breaking (v2)
