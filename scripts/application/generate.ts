@@ -88,6 +88,8 @@ export function generateComponents(
   // Identifier table (ISO / INDEC / slug / aliases) and the geometry dataset
   // behind the \`geo\` subpath: projection constants + per-region placement.
   sink.write(emit.jurisdictions());
+  const provenance = source.provenance();
+  if (provenance) sink.write(emit.dataVersion(provenance));
   sink.write(emit.geoData(buildGeo(provFc, deptFc, config)));
 
   // Alternative layouts of the same 24 jurisdictions: equal-area projection

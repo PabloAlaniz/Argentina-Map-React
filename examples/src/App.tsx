@@ -23,6 +23,7 @@ import {
 } from "argentina-map-react/interactive";
 import { EQUIAREA_SET, EQUIAREA_BORDERS } from "argentina-map-react/equiarea";
 import { GRILLA_SET } from "argentina-map-react/grilla";
+import { Playground, Selector } from "./Playground";
 import {
   PROVINCE_BORDERS,
   keyRows,
@@ -459,6 +460,20 @@ export default function App() {
             {bubbles && <Bubbles data={POBLACION_M} format={(n) => `${n}M`} />}
             <Labels />
           </ChoroplethMap>
+        </Card>
+
+        <Card
+          title="Selector de provincias (formulario)"
+          desc="Clic o teclado: Tab entra al mapa, las flechas van a la provincia vecina, Espacio elige. Se envía como un campo más del formulario."
+        >
+          <Selector />
+        </Card>
+
+        <Card
+          title="Playground"
+          desc="Las props visuales de <ChoroplethMap>: cambiá una y mirá el código que le corresponde."
+        >
+          <Playground />
         </Card>
       </div>
 

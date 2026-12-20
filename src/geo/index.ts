@@ -25,6 +25,9 @@ export {
   PROVINCE_BORDERS,
 } from "./data";
 export { conicProject, conicInvert } from "./conic";
+export { findRegion, findRegionAt } from "./find";
+export { DATA_VERSION, DATA_SOURCES } from "../data-version";
+export type { DataSource } from "../data-version";
 export type { ConicParams } from "./conic";
 export type {
   RegionPlacement,

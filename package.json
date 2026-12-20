@@ -357,6 +357,7 @@
     "dist",
     "LICENSE",
     "NOTICE",
+    "DATA_CHANGELOG.md",
     "README.md"
   ],
   "sideEffects": false,
@@ -367,6 +368,7 @@
     "dev": "tsup --watch",
     "lint": "eslint .",
     "lint:pkg": "publint --strict && attw --pack . --profile node16",
+    "size": "node scripts/size.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",

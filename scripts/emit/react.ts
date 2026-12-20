@@ -5,6 +5,7 @@
  */
 import type {
   BicontinentalMap,
+  DataProvenance,
   CountryConfig,
   DepartmentComponent,
   EmittedFile,
@@ -121,6 +122,7 @@ export interface ReactEmitter {
   bicontinentalMap(m: BicontinentalMap): EmittedFile;
   bicontinentalIndex(m: BicontinentalMap): EmittedFile;
   jurisdictions(): EmittedFile;
+  dataVersion(p: DataProvenance): EmittedFile;
   geoData(g: GeoDataset): EmittedFile;
   equalArea(m: EqualAreaMap): EmittedFile[];
   tileGrid(m: TileGridMap): EmittedFile[];
@@ -152,6 +154,7 @@ const pointRecord = (r: Record<string, Point>): string =>
 
 /** Path of the generated identifier table, relative to \`src/\`. */
 export const JURISDICTIONS_FILE = "jurisdicciones.ts";
+export const DATA_VERSION_FILE = "data-version.ts";
 /** Path of the generated geometry dataset, relative to \`src/\`. */
 export const GEO_DATA_FILE = "geo/data.ts";
 
@@ -499,6 +502,41 @@ ${comps.map((c) => `    ${c},`).join("\n")}
       return files;
     },
 
+    dataVersion: (p) => ({
+      path: DATA_VERSION_FILE,
+      contents: `/**
+ * Version of the boundary data this build was generated from:
+ * \`<download date>+<digest of the source files>\`. Two builds with the same
+ * DATA_VERSION draw the same boundaries; see DATA_CHANGELOG.md for what
+ * changed between versions.
+ */
+export const DATA_VERSION = ${q(`${p.date}+${p.digest}`)};
+
+/** One upstream dataset the boundaries come from. */
+export interface DataSource {
+  readonly id: string;
+  readonly name: string;
+  readonly url: string;
+  readonly layers: readonly string[];
+}
+
+/** Where the boundaries come from, and when they were downloaded. */
+export const DATA_SOURCES: {
+  readonly date: string;
+  readonly sources: readonly DataSource[];
+} = {
+  date: ${q(p.date)},
+  sources: [
+${p.sources
+  .map(
+    (s) =>
+      `    { id: ${q(s.id)}, name: ${q(s.name)}, url: ${q(s.url)}, layers: [${s.layers.map(q).join(", ")}] },`,
+  )
+  .join("\n")}
+  ],
+};
+`,
+    }),
     jurisdictions: () => {
       const rows = Object.entries(config.jurisdictions)
         .map(([code, j]) => ({ code, ...j, comp: j.comp.normalize("NFC") }))

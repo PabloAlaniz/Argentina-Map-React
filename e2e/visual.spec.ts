@@ -71,3 +71,16 @@ test("hovering shows the data tooltip", async ({ page }) => {
   await expect(tooltip).toContainText("Mendoza");
   await expect(tooltip).toContainText("Capital");
 });
+
+test("the province selector works by keyboard and submits ISO codes", async ({ page }) => {
+  const sel = await card(page, "Selector de provincias (formulario)");
+  // One tab stop: the initially selected Córdoba.
+  await expect(sel.locator('[role="checkbox"][tabindex="0"]')).toHaveCount(1);
+  await sel.getByRole("checkbox", { name: "Córdoba" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(sel.getByRole("checkbox", { name: "Santa Fe" })).toBeFocused();
+  await page.keyboard.press(" ");
+  await expect(sel.getByRole("checkbox", { name: "Santa Fe" })).toHaveAttribute("aria-checked", "true");
+  await sel.getByRole("button", { name: "Enviar" }).click();
+  await expect(sel).toContainText("enviado: AR-X, AR-S");
+});

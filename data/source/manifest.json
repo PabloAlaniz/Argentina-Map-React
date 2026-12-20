@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-19",
+  "sources": [
+    {
+      "id": "ign",
+      "name": "Instituto Geográfico Nacional de la República Argentina (IGN)",
+      "url": "https://www.ign.gob.ar/NuestrasActividades/InformacionGeoespacial/CapasSIG",
+      "layers": ["provincia", "departamento"]
+    },
+    {
+      "id": "gcba",
+      "name": "Buenos Aires Data — Gobierno de la Ciudad de Buenos Aires (GCBA)",
+      "url": "https://data.buenosaires.gob.ar",
+      "layers": ["barrios"]
+    }
+  ]
+}

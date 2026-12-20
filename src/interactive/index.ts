@@ -67,3 +67,17 @@ export { Recuadro } from "./Recuadro";
 export type { RecuadroProps } from "./Recuadro";
 export { RECUADROS, MAP_SIZE } from "../recuadros";
 export type { RecuadroKey, RecuadroRegion } from "../recuadros";
+
+export {
+  useRegionSelection,
+  neighborInDirection,
+  arrowDirection,
+} from "./selection";
+export type {
+  SelectionMode,
+  Direction,
+  RegionSelection,
+  UseRegionSelectionOptions,
+} from "./selection";
+export { DataTable, describeData, visuallyHidden } from "./DataTable";
+export type { DataTableProps } from "./DataTable";

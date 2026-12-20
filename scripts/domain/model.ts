@@ -222,6 +222,27 @@ export interface DepartmentGeometry extends Placement {
   province: string;
 }
 
+/** One upstream dataset the boundaries come from. */
+export interface DataSourceInfo {
+  readonly id: string;
+  readonly name: string;
+  readonly url: string;
+  readonly layers: readonly string[];
+}
+
+/** `data/source/manifest.json`: written by `data:fetch`, committed with the data. */
+export interface DataManifest {
+  /** ISO date (`YYYY-MM-DD`) the sources were downloaded. */
+  readonly date: string;
+  readonly sources: readonly DataSourceInfo[];
+}
+
+/** The manifest plus a digest of the exact source bytes the generator read. */
+export interface DataProvenance extends DataManifest {
+  /** First 8 hex digits of a SHA-256 over the committed TopoJSON. */
+  readonly digest: string;
+}
+
 /** Everything the `geo` subpath ships: projection constants plus per-region geometry. */
 export interface GeoDataset {
   viewSize: number;
